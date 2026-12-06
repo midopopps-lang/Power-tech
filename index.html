@@ -69,11 +69,12 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
 <section id="home" class="page">
  <h2>لوحة التحكم</h2><div class="sub">ملخص حسابات Power Tech</div>
  <div class="cards">
-  <div class="card"><small>إجمالي الإيرادات</small><strong class="green" id="incomeTotal">0.00 ج.م</strong></div>
+  <div class="card" id="incomeCard"><small>إجمالي الإيرادات</small><strong class="green" id="incomeTotal">0.00 ج.م</strong></div>
   <div class="card"><small>إجمالي المصروفات</small><strong class="red" id="expenseTotal">0.00 ج.م</strong></div>
-  <div class="card"><small>صافي الحركة</small><strong id="netTotal">0.00 ج.م</strong></div>
+  <div class="card" id="netCard"><small>صافي الحركة</small><strong id="netTotal">0.00 ج.م</strong></div>
   <div class="card"><small>عدد المواقع</small><strong id="siteCount">0</strong></div>
  </div>
+ <div class="toolbar" id="revenuePrivacyControls" style="display:none"><button class="btn light toggleRevenueBtn" type="button">إخفاء إجمالي الإيرادات</button></div>
  <div class="panel"><h3>آخر الحركات المالية</h3><div id="recentMoves" class="empty">لا توجد حركات مسجلة حتى الآن</div></div>
  <div class="voice"><button class="mic" id="voiceHome" title="تسجيل صوتي">🎙</button><div><b>إضافة حركة بالصوت</b><div class="status" id="voiceStatus">اضغط على الميكروفون وتكلم بالعربية</div></div></div>
  <p class="note">كل البيانات تظهر في جداول ثابتة، ويمكن استيراد ملفات Excel وCSV وWord إلى الأقسام المناسبة بعد مراجعة البيانات.</p>
@@ -130,11 +131,12 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
 <section id="reports" class="page hidden">
  <h2>التقارير</h2><div class="sub">ملخص إجمالي للحركات المسجلة</div>
  <div class="cards">
-  <div class="card"><small>الإيرادات</small><strong class="green" id="rIncome">0.00</strong></div>
+  <div class="card" id="rIncomeCard"><small>إجمالي الإيرادات</small><strong class="green" id="rIncome">0.00</strong></div>
   <div class="card"><small>المصروفات</small><strong class="red" id="rExpense">0.00</strong></div>
-  <div class="card"><small>صافي الحركة</small><strong id="rNet">0.00</strong></div>
+  <div class="card" id="rNetCard"><small>صافي الحركة</small><strong id="rNet">0.00</strong></div>
   <div class="card"><small>اشتراكات شهرية للمواقع</small><strong id="rSubs">0.00</strong></div>
  </div>
+ <div class="toolbar" id="reportRevenuePrivacyControls" style="display:none"><button class="btn light toggleRevenueBtn" type="button">إخفاء إجمالي الإيرادات</button></div>
  <p class="note">صافي الحركة هنا = الإيرادات المسجلة ناقص المصروفات المسجلة. لا يمثل بالضرورة الربح المحاسبي النهائي قبل تسجيل كل المشتريات والالتزامات.</p>
 </section>
 
@@ -164,6 +166,20 @@ const $=id=>document.getElementById(id);
 const load=(k)=>{try{return JSON.parse(localStorage.getItem('pt_'+k)||'[]')}catch(e){return []}};
 let sites=load('sites'),moves=load('moves'),items=load('items'),estimates=load('estimates'),editingEstimateId=null,voiceDraft='';
 let cloudUser=null,cloudDb=null,cloudReady=false,cloudUnsubs=[],saveTimer=null,appProfile=null;
+let revenueVisible=localStorage.getItem('pt_revenue_visible')!=='false';
+function isAdminUser(){return !!(appProfile&&appProfile.role==='admin')}
+function updateRevenueVisibility(){
+ const admin=isAdminUser();
+ const controls=$('revenuePrivacyControls'),reportControls=$('reportRevenuePrivacyControls');
+ if(controls)controls.style.display=admin?'flex':'none';
+ if(reportControls)reportControls.style.display=admin?'flex':'none';
+ const hideRevenue=!admin||!revenueVisible;
+ ['incomeCard','rIncomeCard'].forEach(id=>{if($(id))$(id).classList.toggle('hidden',hideRevenue)});
+ ['netCard','rNetCard'].forEach(id=>{if($(id))$(id).classList.toggle('hidden',!admin)});
+ document.querySelectorAll('.toggleRevenueBtn').forEach(b=>{b.textContent=revenueVisible?'إخفاء إجمالي الإيرادات':'إظهار إجمالي الإيرادات';b.onclick=()=>{if(!isAdminUser())return;revenueVisible=!revenueVisible;localStorage.setItem('pt_revenue_visible',String(revenueVisible));updateRevenueVisibility()}});
+ if(!admin){$('incomeTotal').textContent='';$('rIncome').textContent='';$('netTotal').textContent='';$('rNet').textContent=''}
+ else if(!revenueVisible){$('incomeTotal').textContent='مخفي';$('rIncome').textContent='مخفي'}
+}
 const firebaseConfig={apiKey:'AIzaSyARniCmuR-s-wsmOGiHfOfSpjaxbnN2JX4',authDomain:'power-tech-e0962.firebaseapp.com',projectId:'power-tech-e0962',storageBucket:'power-tech-e0962.firebasestorage.app',messagingSenderId:'960643104935',appId:'1:960643104935:web:97f9185448ea1a4a6fdb82'};
 const dataKinds=['sites','moves','items','estimates'];
 function getData(k){return ({sites,moves,items,estimates})[k]}
@@ -214,7 +230,7 @@ async function login(){
  }catch(e){$('loginStatus').textContent=e.code==='app/login-timeout'?e.message:friendlyAuthError(e)}finally{clearTimeout(timeoutId);b.disabled=false}
 }
 $('loginBtn').onclick=login;$('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
-$('logoutBtn').onclick=async()=>{stopCloudListeners();cloudUser=null;appProfile=null;await firebase.auth().signOut();$('loginGate').classList.remove('hidden');setCloudStatus('تم تسجيل الخروج')};
+$('logoutBtn').onclick=async()=>{stopCloudListeners();cloudUser=null;appProfile=null;updateRevenueVisibility();await firebase.auth().signOut();$('loginGate').classList.remove('hidden');setCloudStatus('تم تسجيل الخروج')};
 try{
  if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
  cloudDb=firebase.firestore();
@@ -225,7 +241,7 @@ try{
   try{
    let q=await cloudDb.collection('users').where('uid','==',user.uid).limit(1).get();
    if(q.empty||q.docs[0].data().active!==true){await firebase.auth().signOut();$('loginStatus').textContent='الحساب غير مفعل في users. اطلب من المدير تفعيل حسابك.';return}
-   appProfile=q.docs[0].data();$('loginGate').classList.add('hidden');await startCloudSync();
+   appProfile=q.docs[0].data();updateRevenueVisibility();$('loginGate').classList.add('hidden');await startCloudSync();
   }catch(e){console.error(e);$('loginStatus').textContent='تم تسجيل الدخول لكن تعذر تحميل بيانات الحساب: '+(e.code||e.message||'خطأ غير معروف');setCloudStatus('مشكلة في الاتصال بقاعدة البيانات')}
  });
 }catch(e){console.error(e);$('loginStatus').textContent='تعذر تشغيل Firebase: '+(e.message||'تحقق من اتصال الإنترنت وإعداد المشروع.')}
@@ -322,7 +338,7 @@ function importFor(kind){
  if(kind==='estimateLines'){renderEstimateRows();alert('تمت إضافة البنود للمقايسة الحالية. راجعها ثم اضغط حفظ المقايسة.')}else{save();alert('تم استيراد البيانات إلى الجدول بنجاح')}
  }catch(e){alert('لم يتم الاستيراد: '+(e.message||'تحقق من تنسيق الملف'))}};input.click();
 }
-function render(){let inc=moves.filter(m=>m.type==='دخل').reduce((a,m)=>a+m.amount,0),out=moves.filter(m=>m.type==='مصروف').reduce((a,m)=>a+m.amount,0),net=inc-out,subs=sites.reduce((a,s)=>a+(+s.fee||0),0);$('incomeTotal').textContent=money(inc);$('expenseTotal').textContent=money(out);$('netTotal').textContent=money(net);$('siteCount').textContent=sites.length;$('rIncome').textContent=money(inc);$('rExpense').textContent=money(out);$('rNet').textContent=money(net);$('rSubs').textContent=money(subs);renderSites();renderMoves();renderItems();renderEstimates()}
+function render(){let inc=moves.filter(m=>m.type==='دخل').reduce((a,m)=>a+m.amount,0),out=moves.filter(m=>m.type==='مصروف').reduce((a,m)=>a+m.amount,0),net=inc-out,subs=sites.reduce((a,s)=>a+(+s.fee||0),0);$('incomeTotal').textContent=money(inc);$('expenseTotal').textContent=money(out);$('netTotal').textContent=money(net);$('siteCount').textContent=sites.length;$('rIncome').textContent=money(inc);$('rExpense').textContent=money(out);$('rNet').textContent=money(net);$('rSubs').textContent=money(subs);updateRevenueVisibility();renderSites();renderMoves();renderItems();renderEstimates()}
 function startVoice(statusId){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('التسجيل الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome على جهازك.');return}let rec=new SR();rec.lang='ar-EG';rec.interimResults=false;rec.maxAlternatives=1;$(statusId).textContent='جاري الاستماع... اتكلم الآن';rec.onresult=e=>{voiceDraft=e.results[0][0].transcript;$(statusId).textContent='تم التعرف على: '+voiceDraft;voiceReview(voiceDraft,statusId)};rec.onerror=e=>$(statusId).textContent='لم يتم التعرف على الصوت. حاول مرة أخرى.';rec.onend=()=>{};rec.start()}
 function voiceReview(txt,statusId){openModal('مراجعة التسجيل الصوتي',`<p class="note">راجع النص وعدّله إذا لزم قبل تحويله إلى حركة مالية.</p><textarea id="voiceText" rows="3">${esc(txt)}</textarea><div class="formgrid"><div><label>نوع الحركة</label><select id="vType"><option value="دخل">إيراد / تحصيل</option><option value="مصروف">مصروف</option></select></div><div><label>المبلغ (اكتبه بعد مراجعة الكلام)</label><input id="vAmount" type="number" min="0"></div><div><label>البيان</label><input id="vDesc" value="${esc(txt)}"></div><div><label>الموقع</label><select id="vSite">${siteOptions()}</select></div></div><div class="toolbar"><button class="btn gold" id="saveVoice">اعتماد الحركة</button><button class="btn light" id="voiceCancel">إلغاء</button></div>`,()=>{$('voiceCancel').onclick=()=>$('modal').classList.add('hidden');$('saveVoice').onclick=()=>{let amount=+$('vAmount').value,desc=$('vDesc').value.trim();if(amount<=0||!desc){alert('راجع البيان والمبلغ');return}moves.push({id:Date.now(),type:$('vType').value,date:new Date().toISOString().slice(0,10),desc,site:$('vSite').value,amount});$('modal').classList.add('hidden');$(statusId).textContent='تمت إضافة الحركة بعد اعتمادك';save()}})}
 $('voiceHome').onclick=()=>startVoice('voiceStatus');$('voiceMoves').onclick=()=>startVoice('voiceStatus2');
