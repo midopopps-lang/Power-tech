@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#17212b">
-<title>POWER TECH | إدارة الحسابات</title>
+<title>POWER TECH | إدارة الحسابات والمخزون</title>
 <style>
 :root{--bg:#f3f5f7;--panel:#fff;--ink:#17212b;--muted:#718096;--gold:#c7a45b;--line:#e5e9ee;--green:#16845b;--red:#c34b4b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
@@ -96,10 +96,20 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
 </section>
 
 <section id="inventory" class="page hidden">
- <h2>قطع الغيار والمخزون</h2><div class="sub">تسجيل المشتريات والبيع ومتابعة الكميات</div>
- <div class="toolbar"><button class="btn gold" id="addItem">＋ إضافة صنف</button><button class="btn light" onclick="importFor('items')">استيراد Excel / Word</button><button class="btn light" onclick="exportFor('items')">تصدير جدول</button><input id="itemSearch" placeholder="بحث في الجدول..." style="max-width:240px"></div>
- <div class="tablewrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الشراء</th><th>سعر البيع</th><th>إجراءات</th></tr></thead><tbody id="itemsBody"></tbody></table></div>
+ <h2>قطع الغيار والمخزون</h2><div class="sub">إدارة الأصناف والأرصدة وحركة الإضافة والصرف للمواقع</div>
+ <div class="cards">
+  <div class="card"><small>عدد الأصناف</small><strong id="invCount">0</strong></div>
+  <div class="card"><small>إجمالي الكميات</small><strong id="invQty">0</strong></div>
+  <div class="card"><small>أصناف وصلت حد التنبيه</small><strong class="red" id="invLow">0</strong></div>
+  <div class="card"><small>قيمة المخزون بسعر الشراء</small><strong id="invValue">0.00 ج.م</strong></div>
+ </div>
+ <div class="toolbar"><button class="btn gold" id="addItem">＋ إضافة صنف</button><button class="btn light" onclick="importFor('items')">استيراد Excel / Word</button><button class="btn light" onclick="exportFor('items')">تصدير جدول</button><input id="itemSearch" placeholder="بحث بالاسم أو التصنيف..." style="max-width:240px"></div>
+ <div class="tablewrap"><table><thead><tr><th>الصنف</th><th>التصنيف</th><th>الوحدة</th><th>الرصيد</th><th>حد التنبيه</th><th>شراء</th><th>بيع</th><th>قيمة الرصيد</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="itemsBody"></tbody></table></div>
  <div id="itemsEmpty" class="empty">لا توجد أصناف مسجلة بعد.</div>
+ <h3 style="margin-top:24px">آخر حركات المخزون</h3>
+ <div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>الحركة</th><th>الكمية</th><th>الموقع / البيان</th><th>المستخدم</th></tr></thead><tbody id="stockHistoryBody"></tbody></table></div>
+ <div id="stockHistoryEmpty" class="empty">لا توجد حركات مخزون حتى الآن.</div>
+ <p class="note">مهم: إعداد المقايسة لا يخصم من المخزون. يتم خصم الكميات عند تسجيل الصرف الفعلي للموقع من زر «حركة مخزون».</p>
 </section>
 
 
@@ -121,7 +131,7 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
    <div style="text-align:left"><small style="color:var(--muted)">الإجمالي النهائي</small><div id="estimateGrand" style="font-size:25px;font-weight:bold;color:var(--green)">0.00 ج.م</div></div>
   </div>
   <div class="toolbar"><button class="btn gold" id="saveEstimate">حفظ المقايسة</button><button class="btn light" id="clearEstimate">مقايسة جديدة</button></div>
-  <div class="note">اكتب اسم البند والعدد وسعر الوحدة؛ البرنامج يحسب إجمالي كل بند والمجموع تلقائياً. يمكنك حفظ أكثر من مقايسة والرجوع إليها لاحقاً.</div>
+  <div class="note">اكتب اسم البند والعدد وسعر الوحدة؛ البرنامج يحسب إجمالي كل بند والمجموع تلقائياً. يمكنك حفظ أكثر من مقايسة والرجوع إليها لاحقاً. المقايسة لا تخصم من المخزون؛ الصرف الفعلي يتم من قسم قطع الغيار.</div>
  </div>
  <h3>المقايسات المحفوظة</h3><div class="toolbar"><button class="btn light" onclick="exportFor('estimates')">تصدير جدول المقايسات</button></div>
  <div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>العميل</th><th>الموقع</th><th>عدد البنود</th><th>الإجمالي</th><th>إجراءات</th></tr></thead><tbody id="estimatesBody"></tbody></table></div>
@@ -277,9 +287,51 @@ function moveForm(m={}){openModal(m.id?'تعديل حركة':'تسجيل حرك�
 $('addMove').onclick=()=>moveForm();
 window.editMove=id=>moveForm(moves.find(x=>x.id===id));window.delMove=id=>{if(confirm('حذف الحركة؟')){moves=moves.filter(x=>x.id!==id);save()}};
 function renderMoves(){let q=($('moveSearch')?.value||'').toLowerCase();let arr=[...moves].filter(m=>(String(m.date||'')+String(m.type||'')+String(m.desc||'')+String(m.site||'')).toLowerCase().includes(q)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));$('movesBody').innerHTML=arr.map(m=>`<tr><td>${esc(m.date)}</td><td><span class="pill">${esc(m.type)}</span></td><td>${esc(m.desc)}</td><td>${esc(m.site)}</td><td>${money(m.amount)}</td><td class="actions"><button class="btn light" onclick="editMove(${m.id})">تعديل</button><button class="btn danger" onclick="delMove(${m.id})">حذف</button></td></tr>`).join('');$('movesEmpty').classList.toggle('hidden',arr.length>0);$('recentMoves').innerHTML=arr.length?'<div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>النوع</th><th>المبلغ</th></tr></thead><tbody>'+arr.slice(0,5).map(m=>`<tr><td>${esc(m.date)}</td><td>${esc(m.desc)}</td><td>${esc(m.type)}</td><td>${money(m.amount)}</td></tr>`).join('')+'</tbody></table></div>':'لا توجد حركات مسجلة حتى الآن'}
-function itemForm(i={}){openModal(i.id?'تعديل صنف':'إضافة صنف',`<div class="formgrid"><div><label>اسم الصنف</label><input id="iName" value="${esc(i.name||'')}"></div><div><label>الكمية</label><input id="iQty" type="number" value="${i.qty||0}"></div><div><label>سعر الشراء</label><input id="iBuy" type="number" value="${i.buy||0}"></div><div><label>سعر البيع</label><input id="iSell" type="number" value="${i.sell||0}"></div></div><div class="toolbar"><button class="btn gold" id="saveItem">حفظ الصنف</button></div>`,()=>{$('saveItem').onclick=()=>{let name=$('iName').value.trim();if(!name){alert('اكتب اسم الصنف');return}let obj={id:i.id||Date.now(),name,qty:+$('iQty').value,buy:+$('iBuy').value,sell:+$('iSell').value};if(i.id)items=items.map(x=>x.id===i.id?obj:x);else items.push(obj);$('modal').classList.add('hidden');save()}})}
-$('addItem').onclick=()=>itemForm();window.editItem=id=>itemForm(items.find(x=>x.id===id));window.delItem=id=>{if(confirm('حذف الصنف؟')){items=items.filter(x=>x.id!==id);save()}};
-function renderItems(){let q=($('itemSearch')?.value||'').toLowerCase();let shown=items.filter(i=>String(i.name||'').toLowerCase().includes(q));$('itemsBody').innerHTML=shown.map(i=>`<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${money(i.buy)}</td><td>${money(i.sell)}</td><td><button class="btn light" onclick="editItem(${i.id})">تعديل</button> <button class="btn danger" onclick="delItem(${i.id})">حذف</button></td></tr>`).join('');$('itemsEmpty').classList.toggle('hidden',shown.length>0)}
+function itemForm(i={}){
+ const isEdit=!!i.id;
+ openModal(isEdit?'تعديل بيانات صنف':'إضافة صنف جديد',`<div class="formgrid">
+ <div><label>اسم الصنف</label><input id="iName" value="${esc(i.name||'')}"></div>
+ <div><label>التصنيف</label><input id="iCategory" value="${esc(i.category||'') }" placeholder="مثال: كنترول / ميكانيكا / كهرباء"></div>
+ <div><label>وحدة القياس</label><input id="iUnit" value="${esc(i.unit||'قطعة')}" placeholder="قطعة / متر / لفة / كجم"></div>
+ <div><label>الرصيد الافتتاحي ${isEdit?'(لا يتغير من هنا)':''}</label><input id="iQty" type="number" min="0" step="any" value="${Number(i.qty)||0}" ${isEdit?'readonly':''}></div>
+ <div><label>حد التنبيه عند انخفاض الرصيد</label><input id="iMin" type="number" min="0" step="any" value="${Number(i.minQty)||0}"></div>
+ <div><label>سعر الشراء للوحدة</label><input id="iBuy" type="number" min="0" step="any" value="${Number(i.buy)||0}"></div>
+ <div><label>سعر البيع للوحدة</label><input id="iSell" type="number" min="0" step="any" value="${Number(i.sell)||0}"></div>
+ </div><p class="note">${isEdit?'لتعديل الكمية استخدم حركة إضافة رصيد أو صرف للموقع حتى يتم تسجيل الحركة في سجل المخزون.':'يمكنك تسجيل الرصيد الموجود حاليًا كرصيد افتتاحي.'}</p><div class="toolbar"><button class="btn gold" id="saveItem">حفظ الصنف</button></div>`,()=>{$('saveItem').onclick=()=>{
+  let name=$('iName').value.trim();if(!name){alert('اكتب اسم الصنف');return}
+  let obj={...i,id:i.id||Date.now(),name,category:$('iCategory').value.trim(),unit:$('iUnit').value.trim()||'قطعة',qty:isEdit?(Number(i.qty)||0):Math.max(0,+$('iQty').value||0),minQty:Math.max(0,+$('iMin').value||0),buy:Math.max(0,+$('iBuy').value||0),sell:Math.max(0,+$('iSell').value||0),history:Array.isArray(i.history)?i.history:[]};
+  if(isEdit)items=items.map(x=>x.id===i.id?obj:x);else items.push(obj);
+  $('modal').classList.add('hidden');save()
+ }})
+}
+$('addItem').onclick=()=>itemForm();window.editItem=id=>itemForm(items.find(x=>x.id===id));
+window.delItem=id=>{let it=items.find(x=>x.id===id);if(confirm('حذف الصنف '+(it?.name||'')+'؟ سيتم حذف سجل حركاته أيضًا.')){items=items.filter(x=>x.id!==id);save()}};
+window.stockMove=id=>{
+ let it=items.find(x=>x.id===id);if(!it)return;
+ openModal('حركة مخزون — '+esc(it.name),`<div class="formgrid">
+ <div><label>نوع الحركة</label><select id="stType"><option value="in">إضافة رصيد / مشتريات</option><option value="out">صرف للموقع / استخدام</option></select></div>
+ <div><label>الكمية</label><input id="stQty" type="number" min="0.001" step="any"></div>
+ <div><label>التاريخ</label><input id="stDate" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
+ <div><label>الموقع أو المورد</label><input id="stSite" placeholder="اسم الموقع أو المورد"></div>
+ <div style="grid-column:1/-1"><label>ملاحظات</label><input id="stNote" placeholder="رقم فاتورة أو سبب الصرف"></div>
+ </div><p class="note">الرصيد الحالي: <b>${Number(it.qty)||0} ${esc(it.unit||'قطعة')}</b></p><div class="toolbar"><button class="btn gold" id="saveStockMove">حفظ الحركة</button></div>`,()=>{$('saveStockMove').onclick=()=>{
+  let qty=+$('stQty').value,type=$('stType').value;if(!(qty>0)){alert('اكتب كمية صحيحة');return}
+  if(type==='out'&&qty>(Number(it.qty)||0)){alert('الكمية المطلوبة أكبر من الرصيد المتاح');return}
+  let row={id:Date.now(),type:type==='in'?'إضافة رصيد':'صرف للموقع',qty,date:$('stDate').value||new Date().toISOString().slice(0,10),site:$('stSite').value.trim(),notes:$('stNote').value.trim(),by:appProfile?.name||cloudUser?.email||'مستخدم'};
+  it.qty=(Number(it.qty)||0)+(type==='in'?qty:-qty);it.history=Array.isArray(it.history)?it.history:[];it.history.push(row);
+  $('modal').classList.add('hidden');save();
+ }})
+};
+function renderItems(){
+ let q=($('itemSearch')?.value||'').toLowerCase();let shown=items.filter(i=>(String(i.name||'')+' '+String(i.category||'')).toLowerCase().includes(q));
+ let totalQty=items.reduce((a,i)=>a+(Number(i.qty)||0),0),low=items.filter(i=>(Number(i.qty)||0)<=(Number(i.minQty)||0)).length,value=items.reduce((a,i)=>a+(Number(i.qty)||0)*(Number(i.buy)||0),0);
+ $('invCount').textContent=items.length;$('invQty').textContent=totalQty;$('invLow').textContent=low;$('invValue').textContent=money(value);
+ $('itemsBody').innerHTML=shown.map(i=>{let qty=Number(i.qty)||0,min=Number(i.minQty)||0,lowStock=qty<=min;return `<tr><td><b>${esc(i.name)}</b></td><td>${esc(i.category||'—')}</td><td>${esc(i.unit||'قطعة')}</td><td>${qty}</td><td>${min}</td><td>${money(i.buy)}</td><td>${money(i.sell)}</td><td>${money(qty*(Number(i.buy)||0))}</td><td><span class="pill" style="${lowStock?'background:#fdeaea;color:#a83e3e':''}">${lowStock?'منخفض':'متوفر'}</span></td><td class="actions"><button class="btn gold" onclick="stockMove(${i.id})">حركة مخزون</button> <button class="btn light" onclick="editItem(${i.id})">تعديل</button> <button class="btn danger" onclick="delItem(${i.id})">حذف</button></td></tr>`}).join('');
+ $('itemsEmpty').classList.toggle('hidden',shown.length>0);
+ let hist=items.flatMap(i=>(Array.isArray(i.history)?i.history:[]).map(h=>({...h,itemName:i.name,unit:i.unit||'قطعة'}))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.id||0)-(a.id||0));
+ $('stockHistoryBody').innerHTML=hist.slice(0,100).map(h=>`<tr><td>${esc(h.date||'')}</td><td>${esc(h.itemName)}</td><td>${esc(h.type)}</td><td>${h.qty} ${esc(h.unit)}</td><td>${esc(h.site||h.notes||'—')}</td><td>${esc(h.by||'')}</td></tr>`).join('');
+ $('stockHistoryEmpty').classList.toggle('hidden',hist.length>0)
+}
 
 let estimateRows=[{name:'',qty:1,price:0}];
 function renderEstimateRows(){
@@ -317,7 +369,7 @@ function exportFor(kind){
  let rows=[],name='PowerTech-'+kind+'.csv';
  if(kind==='sites')rows=[['الموقع','العميل','التليفون','العنوان','عدد المصاعد','الصيانة الشهرية'],...sites.map(x=>[x.name,x.client,x.phone,x.address,x.lifts,x.fee])];
  if(kind==='moves')rows=[['التاريخ','النوع','البيان','الموقع','المبلغ'],...moves.map(x=>[x.date,x.type,x.desc,x.site,x.amount])];
- if(kind==='items')rows=[['الصنف','الكمية','سعر الشراء','سعر البيع'],...items.map(x=>[x.name,x.qty,x.buy,x.sell])];
+ if(kind==='items')rows=[['الصنف','التصنيف','الوحدة','الكمية','حد التنبيه','سعر الشراء','سعر البيع'],...items.map(x=>[x.name,x.category||'',x.unit||'قطعة',x.qty,x.minQty||0,x.buy,x.sell])];
  if(kind==='estimates')rows=[['التاريخ','العميل','الموقع','عدد البنود','الإجمالي'],...estimates.map(x=>[x.date,x.client,x.site,(x.lines||[]).length,x.total])];
  let csv='\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');let a=document.createElement('a'),u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);
 }
@@ -333,7 +385,7 @@ function importFor(kind){
  const n=Date.now();
  if(kind==='sites')data.forEach((r,i)=>{if(r[0])sites.push({id:n+i,name:r[0],client:r[1]||'',phone:r[2]||'',address:r[3]||'',lifts:+r[4]||0,fee:+r[5]||0})});
  if(kind==='moves')data.forEach((r,i)=>{if(r[2]&&+r[4]>0)moves.push({id:n+i,date:r[0]||new Date().toISOString().slice(0,10),type:/مصروف/.test(r[1])?'مصروف':'دخل',desc:r[2],site:r[3]||'',amount:+r[4]})});
- if(kind==='items')data.forEach((r,i)=>{if(r[0])items.push({id:n+i,name:r[0],qty:+r[1]||0,buy:+r[2]||0,sell:+r[3]||0})});
+ if(kind==='items')data.forEach((r,i)=>{if(r[0]){let modern=r.length>=7;items.push({id:n+i,name:r[0],category:modern?(r[1]||''):'',unit:modern?(r[2]||'قطعة'):'قطعة',qty:+r[modern?3:1]||0,minQty:+r[modern?4:0]||0,buy:+r[modern?5:2]||0,sell:+r[modern?6:3]||0,history:[]})}});
  if(kind==='estimateLines')data.forEach(r=>{if(r[0])estimateRows.push({name:r[0],qty:+r[1]||1,price:+r[2]||0})});
  if(kind==='estimateLines'){renderEstimateRows();alert('تمت إضافة البنود للمقايسة الحالية. راجعها ثم اضغط حفظ المقايسة.')}else{save();alert('تم استيراد البيانات إلى الجدول بنجاح')}
  }catch(e){alert('لم يتم الاستيراد: '+(e.message||'تحقق من تنسيق الملف'))}};input.click();
