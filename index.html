@@ -62,6 +62,9 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
  <button class="navbtn" data-page="moves"><span>↕</span> الإيرادات والمصروفات</button>
  <button class="navbtn" data-page="inventory"><span>▣</span> قطع الغيار</button>
  <button class="navbtn" data-page="estimates"><span>▤</span> بضاعة تركيب مصعد</button>
+ <button class="navbtn" data-page="notes"><span>✎</span> الملاحظات</button>
+ <button class="navbtn" data-page="visits"><span>◷</span> الزيارة الشهرية</button>
+ <button class="navbtn" data-page="notifications"><span>♢</span> إشعارات الموظفين</button>
  <button class="navbtn" data-page="reports"><span>▤</span> التقارير</button>
  <button class="navbtn" data-page="backup"><span>⇧</span> النسخ الاحتياطي</button>
 </nav>
@@ -239,8 +242,10 @@ function addEmployeeNotification(kind,row){
 function renderNotifications(){
   const body=$('notificationsBody');if(!body)return;
   body.innerHTML=notificationLog.map(n=>`<tr><td>${esc(n.at)}</td><td>${esc(n.who)}</td><td>${esc(n.kind)}</td><td>${esc(n.detail)}</td></tr>`).join('');
-  $('notificationsEmpty').classList.toggle('hidden',notificationLog.length>0);
-  $('notificationCount').textContent=notificationLog.length?'('+notificationLog.length+')':'';
+  const emptyNotice=$('notificationsEmpty');
+  if(emptyNotice) emptyNotice.classList.toggle('hidden',notificationLog.length>0);
+  const countBadge=$('notificationCount');
+  if(countBadge) countBadge.textContent=notificationLog.length?'('+notificationLog.length+')':'';
 }
 
 function stopCloudListeners(){cloudUnsubs.forEach(fn=>fn());cloudUnsubs=[];cloudReady=false}
