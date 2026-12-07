@@ -118,7 +118,7 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
  <div class="panel" style="margin-bottom:16px">
   <div class="formgrid">
    <div><label>اسم العميل</label><input id="eClient" placeholder="اسم العميل"></div>
-   <div><label>اسم الموقع</label><input id="eSite" placeholder="اسم الموقع"></div>
+   <div><label>ربط المقايسة بموقع مسجل</label><select id="eSite"><option value="">بدون ربط بموقع</option></select></div>
    <div><label>التاريخ</label><input id="eDate" type="date"></div>
    <div><label>ملاحظات</label><input id="eNotes" placeholder="ملاحظات اختيارية"></div>
   </div>
@@ -136,6 +136,28 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
  <h3>المقايسات المحفوظة</h3><div class="toolbar"><button class="btn light" onclick="exportFor('estimates')">تصدير جدول المقايسات</button></div>
  <div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>العميل</th><th>الموقع</th><th>عدد البنود</th><th>الإجمالي</th><th>إجراءات</th></tr></thead><tbody id="estimatesBody"></tbody></table></div>
  <div id="estimatesEmpty" class="empty">لا توجد مقايسات محفوظة حتى الآن.</div>
+</section>
+
+<section id="notes" class="page hidden">
+  <h2>الملاحظات</h2><div class="sub">سجل ملاحظات الإدارة والموظفين واربط كل ملاحظة بالموقع عند الحاجة</div>
+  <div class="toolbar"><button class="btn gold" id="addNote">＋ إضافة ملاحظة</button><button class="btn light" onclick="exportFor('notes')">تصدير جدول</button><input id="noteSearch" placeholder="بحث في الملاحظات..." style="max-width:260px"></div>
+  <div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الموقع</th><th>عنوان الملاحظة</th><th>الملاحظة</th><th>أضافها</th><th>إجراءات</th></tr></thead><tbody id="notesBody"></tbody></table></div>
+  <div id="notesEmpty" class="empty">لا توجد ملاحظات مسجلة.</div>
+</section>
+
+<section id="visits" class="page hidden">
+  <h2>الزيارة الشهرية للمواقع</h2><div class="sub">متابعة الزيارات الدورية لكل موقع وتسجيل حالة المصعد والأعمال المطلوبة</div>
+  <div class="toolbar"><button class="btn gold" id="addVisit">＋ تسجيل زيارة شهرية</button><button class="btn light" onclick="exportFor('visits')">تصدير جدول الزيارات</button><input id="visitSearch" placeholder="بحث في الزيارات..." style="max-width:260px"></div>
+  <div class="tablewrap"><table><thead><tr><th>تاريخ الزيارة</th><th>الموقع</th><th>الفني / الموظف</th><th>حالة المصعد</th><th>الأعمال والملاحظات</th><th>الزيارة القادمة</th><th>إجراءات</th></tr></thead><tbody id="visitsBody"></tbody></table></div>
+  <div id="visitsEmpty" class="empty">لا توجد زيارات مسجلة.</div>
+</section>
+
+<section id="notifications" class="page hidden">
+  <h2>إشعارات الموظفين</h2><div class="sub">تنبيهات عند إضافة بيانات جديدة بواسطة أحد الموظفين أثناء اتصال المدير بالتطبيق</div>
+  <div class="toolbar"><button class="btn light" id="clearNotifications">مسح سجل الإشعارات</button></div>
+  <div class="tablewrap"><table><thead><tr><th>التاريخ والوقت</th><th>الموظف</th><th>القسم</th><th>تفاصيل الإضافة</th></tr></thead><tbody id="notificationsBody"></tbody></table></div>
+  <div id="notificationsEmpty" class="empty">لا توجد إشعارات جديدة.</div>
+  <p class="note">الإشعار الفوري على الهاتف يظهر عندما يكون التطبيق مفتوحاً أو يعمل في الخلفية مع السماح بالإشعارات. التنبيه حتى بعد إغلاق التطبيق يحتاج إعداد Firebase Cloud Messaging إضافي.</p>
 </section>
 
 <section id="reports" class="page hidden">
@@ -174,7 +196,7 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
 <script>
 const $=id=>document.getElementById(id);
 const load=(k)=>{try{return JSON.parse(localStorage.getItem('pt_'+k)||'[]')}catch(e){return []}};
-let sites=load('sites'),moves=load('moves'),items=load('items'),estimates=load('estimates'),editingEstimateId=null,voiceDraft='';
+let sites=load('sites'),moves=load('moves'),items=load('items'),estimates=load('estimates'),notes=load('notes'),visits=load('visits'),editingEstimateId=null,voiceDraft='';
 let cloudUser=null,cloudDb=null,cloudReady=false,cloudUnsubs=[],saveTimer=null,appProfile=null;
 let revenueVisible=localStorage.getItem('pt_revenue_visible')!=='false';
 function isAdminUser(){return !!(appProfile&&appProfile.role==='admin')}
@@ -191,11 +213,36 @@ function updateRevenueVisibility(){
  else if(!revenueVisible){$('incomeTotal').textContent='مخفي';$('rIncome').textContent='مخفي'}
 }
 const firebaseConfig={apiKey:'AIzaSyARniCmuR-s-wsmOGiHfOfSpjaxbnN2JX4',authDomain:'power-tech-e0962.firebaseapp.com',projectId:'power-tech-e0962',storageBucket:'power-tech-e0962.firebasestorage.app',messagingSenderId:'960643104935',appId:'1:960643104935:web:97f9185448ea1a4a6fdb82'};
-const dataKinds=['sites','moves','items','estimates'];
-function getData(k){return ({sites,moves,items,estimates})[k]}
-function setData(k,v){if(k==='sites')sites=v;else if(k==='moves')moves=v;else if(k==='items')items=v;else if(k==='estimates')estimates=v}
+const dataKinds=['sites','moves','items','estimates','notes','visits'];
+function getData(k){return ({sites,moves,items,estimates,notes,visits})[k]}
+function setData(k,v){if(k==='sites')sites=v;else if(k==='moves')moves=v;else if(k==='items')items=v;else if(k==='estimates')estimates=v;else if(k==='notes')notes=v;else if(k==='visits')visits=v}
 function localSave(){dataKinds.forEach(k=>localStorage.setItem('pt_'+k,JSON.stringify(getData(k))))}
 function setCloudStatus(t){$('cloudStatus').textContent=t}
+
+let notificationLog=(()=>{try{return JSON.parse(localStorage.getItem('pt_notifications')||'[]')}catch(e){return []}})();
+let cloudInitialLoaded=false;
+function saveNotificationLog(){localStorage.setItem('pt_notifications',JSON.stringify(notificationLog.slice(0,100)));renderNotifications()}
+function addEmployeeNotification(kind,row){
+  const who=row.by||'موظف';
+  const labels={sites:'المواقع',moves:'الحركات المالية',items:'المخزون',estimates:'المقايسات',notes:'الملاحظات',visits:'الزيارات الشهرية'};
+  const detail=row.name||row.desc||row.client||row.title||row.site||row.itemName||'تمت إضافة سجل جديد';
+  const item={id:Date.now()+Math.random(),at:new Date().toLocaleString('ar-EG'),who,kind:labels[kind]||kind,detail};
+  notificationLog.unshift(item);saveNotificationLog();
+  if('Notification' in window && Notification.permission==='granted'){
+    try{new Notification('POWER TECH — إضافة جديدة',{body:who+' أضاف في '+item.kind+': '+detail,icon:'icon-192.png'})}catch(e){}
+  }
+  const toast=document.createElement('div');
+  toast.textContent='إضافة جديدة من '+who+' — '+item.kind;
+  toast.style.cssText='position:fixed;bottom:18px;left:18px;z-index:50;background:#17212b;color:white;padding:13px 17px;border-radius:10px;box-shadow:0 4px 18px #0004;font:14px Tahoma';
+  document.body.appendChild(toast);setTimeout(()=>toast.remove(),5500);
+}
+function renderNotifications(){
+  const body=$('notificationsBody');if(!body)return;
+  body.innerHTML=notificationLog.map(n=>`<tr><td>${esc(n.at)}</td><td>${esc(n.who)}</td><td>${esc(n.kind)}</td><td>${esc(n.detail)}</td></tr>`).join('');
+  $('notificationsEmpty').classList.toggle('hidden',notificationLog.length>0);
+  $('notificationCount').textContent=notificationLog.length?'('+notificationLog.length+')':'';
+}
+
 function stopCloudListeners(){cloudUnsubs.forEach(fn=>fn());cloudUnsubs=[];cloudReady=false}
 async function pushCloud(){if(!cloudUser||!cloudDb)return;try{let batch=cloudDb.batch();dataKinds.forEach(k=>{let ref=cloudDb.collection('companies').doc('power-tech').collection('data').doc(k);batch.set(ref,{rows:getData(k),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:cloudUser.uid})});await batch.commit();setCloudStatus('متصل — تمت المزامنة')}catch(e){console.error(e);setCloudStatus('تعذر الحفظ السحابي: '+(e.code||''))}}
 const save=()=>{localSave();render();if(cloudUser&&cloudReady){clearTimeout(saveTimer);saveTimer=setTimeout(pushCloud,350)}};
@@ -216,8 +263,19 @@ async function startCloudSync(){
    if(missing.length){let batch=cloudDb.batch();missing.forEach(x=>batch.set(col.doc(x.k),{rows:getData(x.k),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:cloudUser.uid}));await batch.commit();}
   }
  }
- dataKinds.forEach(k=>{cloudUnsubs.push(col.doc(k).onSnapshot(snap=>{if(snap.exists&&Array.isArray(snap.data().rows)){setData(k,snap.data().rows);localSave();render();setCloudStatus('متصل — البيانات محدثة')}},err=>{console.error(err);setCloudStatus('خطأ مزامنة: '+(err.code||'تعذر الاتصال'))}))});
+ dataKinds.forEach(k=>{let previousIds=null;cloudUnsubs.push(col.doc(k).onSnapshot(snap=>{
+   if(!snap.exists){previousIds=new Set();return}
+   if(Array.isArray(snap.data().rows)){
+    const cloudRows=snap.data().rows, updater=snap.data().updatedBy;
+    if(previousIds!==null && isAdminUser() && updater && updater!==cloudUser?.uid){
+     cloudRows.filter(row=>!previousIds.has(String(row.id))).forEach(row=>addEmployeeNotification(k,row));
+    }
+    previousIds=new Set(cloudRows.map(row=>String(row.id)));
+    setData(k,cloudRows);localSave();render();setCloudStatus('متصل — البيانات محدثة');
+   }
+  },err=>{console.error(err);setCloudStatus('خطأ مزامنة: '+(err.code||'تعذر الاتصال'))}))});
  cloudReady=true;setCloudStatus('متصل — المزامنة مباشرة');
+ if(isAdminUser() && 'Notification' in window && Notification.permission==='default'){Notification.requestPermission().catch(()=>{})}
 }
 function friendlyAuthError(e){const c=e&&e.code||'';const map={
  'auth/invalid-credential':'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
@@ -272,10 +330,10 @@ function siteForm(s={}){openModal(s.id?'تعديل موقع':'إضافة موق�
 <div><label>العنوان</label><input id="fAddress" value="${esc(s.address||'')}"></div>
 <div><label>عدد المصاعد</label><input id="fLifts" type="number" min="0" value="${s.lifts||1}"></div>
 <div><label>الصيانة الشهرية (جنيه)</label><input id="fFee" type="number" min="0" value="${s.fee||0}"></div>
-</div><div class="toolbar"><button class="btn gold" id="saveSite">حفظ الموقع</button></div>`,()=>{$('saveSite').onclick=()=>{let name=$('fName').value.trim();if(!name){alert('اكتب اسم الموقع');return}let obj={id:s.id||Date.now(),name,client:$('fClient').value,phone:$('fPhone').value,address:$('fAddress').value,lifts:+$('fLifts').value,fee:+$('fFee').value};if(s.id)sites=sites.map(x=>x.id===s.id?obj:x);else sites.push(obj);$('modal').classList.add('hidden');save()}})}
+</div><div class="toolbar"><button class="btn gold" id="saveSite">حفظ الموقع</button></div>`,()=>{$('saveSite').onclick=()=>{let name=$('fName').value.trim();if(!name){alert('اكتب اسم الموقع');return}let obj={id:s.id||Date.now(),name,client:$('fClient').value,phone:$('fPhone').value,address:$('fAddress').value,lifts:+$('fLifts').value,fee:+$('fFee').value};if(s.id)sites=sites.map(x=>x.id===s.id?obj:x);else sites.push(obj);refreshEstimateSites($('eSite')?.value||'');$('modal').classList.add('hidden');save()}})}
 $('addSite').onclick=()=>siteForm();
 function renderSites(){let q=($('siteSearch').value||'').toLowerCase();let arr=sites.filter(s=>(s.name+s.client).toLowerCase().includes(q));$('sitesBody').innerHTML=arr.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.client)}</td><td>${esc(s.phone)}</td><td>${s.lifts||0}</td><td>${money(s.fee)}</td><td class="actions"><button class="btn light" onclick="editSite(${s.id})">تعديل</button><button class="btn danger" onclick="delSite(${s.id})">حذف</button></td></tr>`).join('');$('sitesEmpty').classList.toggle('hidden',arr.length>0)}
-window.editSite=id=>siteForm(sites.find(x=>x.id===id));window.delSite=id=>{if(confirm('تأكيد حذف الموقع؟')){sites=sites.filter(x=>x.id!==id);save()}};
+window.editSite=id=>siteForm(sites.find(x=>x.id===id));window.delSite=id=>{if(confirm('تأكيد حذف الموقع؟')){sites=sites.filter(x=>x.id!==id);refreshEstimateSites();save()}};
 $('siteSearch').oninput=renderSites;$('moveSearch').oninput=renderMoves;$('itemSearch').oninput=renderItems;
 function moveForm(m={}){openModal(m.id?'تعديل حركة':'تسجيل حركة مالية',`<div class="formgrid">
 <div><label>نوع الحركة</label><select id="mType"><option value="دخل" ${m.type==='دخل'?'selected':''}>إيراد / تحصيل</option><option value="مصروف" ${m.type==='مصروف'?'selected':''}>مصروف</option></select></div>
@@ -348,21 +406,78 @@ $('estimateRows').addEventListener('input',e=>{let f=e.target.dataset.er,i=+e.ta
 window.removeEstimateRow=i=>{estimateRows.splice(i,1);if(!estimateRows.length)estimateRows.push({name:'',qty:1,price:0});renderEstimateRows()};
 $('addEstimateRow').onclick=()=>{estimateRows.push({name:'',qty:1,price:0});renderEstimateRows()};
 $('eDiscount').oninput=renderEstimateRows;
-function resetEstimate(){editingEstimateId=null;estimateRows=[{name:'',qty:1,price:0}];$('eClient').value='';$('eSite').value='';$('eDate').value=new Date().toISOString().slice(0,10);$('eNotes').value='';$('eDiscount').value=0;$('saveEstimate').textContent='حفظ المقايسة';renderEstimateRows()}
+function refreshEstimateSites(selected=''){let el=$('eSite');if(!el)return;el.innerHTML='<option value="">بدون ربط بموقع</option>'+sites.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');if(selected){let found=sites.find(s=>String(s.id)===String(selected)||s.name===selected);if(found)el.value=String(found.id);else{let op=document.createElement('option');op.value='legacy:'+selected;op.textContent=selected+' (قديم)';el.appendChild(op);el.value=op.value}}}
+function resetEstimate(){editingEstimateId=null;estimateRows=[{name:'',qty:1,price:0}];$('eClient').value='';refreshEstimateSites();$('eDate').value=new Date().toISOString().slice(0,10);$('eNotes').value='';$('eDiscount').value=0;$('saveEstimate').textContent='حفظ المقايسة';renderEstimateRows()}
 $('clearEstimate').onclick=resetEstimate;
 $('saveEstimate').onclick=()=>{
  let lines=estimateRows.filter(r=>r.name.trim()&&(+r.qty||0)>0).map(r=>({name:r.name.trim(),qty:+r.qty,price:+r.price,total:(+r.qty)*(+r.price)}));
  if(!lines.length){alert('أضف بنداً واحداً على الأقل واكتب اسمه والعدد');return}
  let subtotal=lines.reduce((a,r)=>a+r.total,0),discount=Math.max(0,+$('eDiscount').value||0);
  if(discount>subtotal){alert('الخصم لا يمكن أن يكون أكبر من إجمالي البنود');return}
- let obj={id:editingEstimateId||Date.now(),client:$('eClient').value.trim(),site:$('eSite').value.trim(),date:$('eDate').value,notes:$('eNotes').value,lines,subtotal,discount,total:subtotal-discount};
+ let siteValue=$('eSite').value;let linkedSite=sites.find(x=>String(x.id)===siteValue);let obj={id:editingEstimateId||Date.now(),client:$('eClient').value.trim(),site:linkedSite?linkedSite.name:(siteValue.startsWith('legacy:')?siteValue.slice(7):''),siteId:linkedSite?linkedSite.id:null,date:$('eDate').value,notes:$('eNotes').value,lines,subtotal,discount,total:subtotal-discount};
  if(editingEstimateId)estimates=estimates.map(x=>x.id===editingEstimateId?obj:x);else estimates.push(obj);
  save();resetEstimate();alert('تم حفظ المقايسة');
 };
-window.editEstimate=id=>{let e=estimates.find(x=>x.id===id);if(!e)return;editingEstimateId=id;$('eClient').value=e.client||'';$('eSite').value=e.site||'';$('eDate').value=e.date||'';$('eNotes').value=e.notes||'';$('eDiscount').value=e.discount||0;estimateRows=e.lines.map(x=>({name:x.name,qty:x.qty,price:x.price}));$('saveEstimate').textContent='حفظ التعديلات';renderEstimateRows();page('estimates')};
+window.editEstimate=id=>{let e=estimates.find(x=>x.id===id);if(!e)return;editingEstimateId=id;$('eClient').value=e.client||'';refreshEstimateSites(e.siteId||e.site||'');$('eDate').value=e.date||'';$('eNotes').value=e.notes||'';$('eDiscount').value=e.discount||0;estimateRows=e.lines.map(x=>({name:x.name,qty:x.qty,price:x.price}));$('saveEstimate').textContent='حفظ التعديلات';renderEstimateRows();page('estimates')};
 window.delEstimate=id=>{if(confirm('تأكيد حذف المقايسة؟')){estimates=estimates.filter(x=>x.id!==id);save()}};
 window.printEstimate=id=>{let e=estimates.find(x=>x.id===id);if(!e)return;let html=`<div id="printArea" style="font-family:Tahoma,Arial;padding:10px;direction:rtl"><h2 style="text-align:center;margin:0">POWER TECH</h2><h3 style="text-align:center;margin:6px 0 14px">حساب بضاعة تركيب مصعد</h3><p><b>العميل:</b> ${esc(e.client)} &nbsp;|&nbsp; <b>الموقع:</b> ${esc(e.site)} &nbsp;|&nbsp; <b>التاريخ:</b> ${esc(e.date)}</p><table style="width:100%;border-collapse:collapse;margin-top:12px"><tr><th style="border:1px solid #999;padding:8px">البند</th><th style="border:1px solid #999;padding:8px">العدد</th><th style="border:1px solid #999;padding:8px">سعر الوحدة</th><th style="border:1px solid #999;padding:8px">الإجمالي</th></tr>${e.lines.map(x=>`<tr><td style="border:1px solid #999;padding:8px">${esc(x.name)}</td><td style="border:1px solid #999;padding:8px">${x.qty}</td><td style="border:1px solid #999;padding:8px">${money(x.price)}</td><td style="border:1px solid #999;padding:8px">${money(x.total)}</td></tr>`).join('')}</table><p>الإجمالي قبل الخصم: ${money(e.subtotal)}</p><p>الخصم: ${money(e.discount)}</p><div style="text-align:left;font-size:18px;font-weight:bold;margin-top:12px">الإجمالي النهائي: ${money(e.total)}</div><p>ملاحظات: ${esc(e.notes||'')}</p><div class="toolbar no-print"><button class="btn gold" onclick="window.print()">طباعة / حفظ PDF</button></div></div>`;openModal('معاينة الطباعة',html)};
 function renderEstimates(){$('estimatesBody').innerHTML=[...estimates].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.client)}</td><td>${esc(e.site)}</td><td>${e.lines.length}</td><td><b>${money(e.total)}</b></td><td class="actions"><button class="btn light" onclick="editEstimate(${e.id})">تعديل</button><button class="btn light" onclick="printEstimate(${e.id})">طباعة</button><button class="btn danger" onclick="delEstimate(${e.id})">حذف</button></td></tr>`).join('');$('estimatesEmpty').classList.toggle('hidden',estimates.length>0)}
+
+
+function noteForm(n={}){
+  openModal(n.id?'تعديل ملاحظة':'إضافة ملاحظة',`<div class="formgrid">
+    <div><label>التاريخ</label><input id="nDate" type="date" value="${n.date||new Date().toISOString().slice(0,10)}"></div>
+    <div><label>الموقع</label><select id="nSite">${siteOptions()}</select></div>
+    <div style="grid-column:1/-1"><label>عنوان الملاحظة</label><input id="nTitle" value="${esc(n.title||'')}" placeholder="مثال: صوت غير طبيعي في الماكينة"></div>
+    <div style="grid-column:1/-1"><label>تفاصيل الملاحظة</label><textarea id="nText" rows="4" placeholder="اكتب تفاصيل الملاحظة...">${esc(n.text||'')}</textarea></div>
+  </div><div class="toolbar"><button class="btn gold" id="saveNote">حفظ الملاحظة</button></div>`,()=>{
+    $('nSite').value=n.site||'';
+    $('saveNote').onclick=()=>{let title=$('nTitle').value.trim(),text=$('nText').value.trim();if(!title&&!text){alert('اكتب عنوان الملاحظة أو تفاصيلها');return}
+      let obj={id:n.id||Date.now(),date:$('nDate').value,site:$('nSite').value,title,text,by:appProfile?.name||cloudUser?.email||'مستخدم'};
+      if(n.id)notes=notes.map(x=>x.id===n.id?obj:x);else notes.push(obj);
+      $('modal').classList.add('hidden');save();
+    };
+  });
+}
+$('addNote').onclick=()=>noteForm();
+window.editNote=id=>noteForm(notes.find(x=>x.id===id));
+window.delNote=id=>{if(confirm('حذف الملاحظة؟')){notes=notes.filter(x=>x.id!==id);save()}};
+function renderNotes(){
+  let q=($('noteSearch')?.value||'').toLowerCase();
+  let arr=[...notes].filter(n=>(String(n.site||'')+' '+String(n.title||'')+' '+String(n.text||'')+' '+String(n.by||'')).toLowerCase().includes(q)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  $('notesBody').innerHTML=arr.map(n=>`<tr><td>${esc(n.date)}</td><td>${esc(n.site||'—')}</td><td>${esc(n.title||'—')}</td><td>${esc(n.text||'—')}</td><td>${esc(n.by||'')}</td><td class="actions"><button class="btn light" onclick="editNote(${n.id})">تعديل</button> <button class="btn danger" onclick="delNote(${n.id})">حذف</button></td></tr>`).join('');
+  $('notesEmpty').classList.toggle('hidden',arr.length>0);
+}
+$('noteSearch').oninput=renderNotes;
+
+function visitForm(v={}){
+  openModal(v.id?'تعديل زيارة':'تسجيل زيارة شهرية',`<div class="formgrid">
+    <div><label>تاريخ الزيارة</label><input id="vDate" type="date" value="${v.date||new Date().toISOString().slice(0,10)}"></div>
+    <div><label>الموقع *</label><select id="vSite">${siteOptions()}</select></div>
+    <div><label>الفني / الموظف</label><input id="vTech" value="${esc(v.tech||appProfile?.name||'')}" placeholder="اسم الفني"></div>
+    <div><label>حالة المصعد</label><select id="vStatus"><option ${v.status==='جيد'?'selected':''}>جيد</option><option ${v.status==='يحتاج متابعة'?'selected':''}>يحتاج متابعة</option><option ${v.status==='متوقف'?'selected':''}>متوقف</option></select></div>
+    <div style="grid-column:1/-1"><label>الأعمال المنفذة والملاحظات</label><textarea id="vNotes" rows="4">${esc(v.notes||'')}</textarea></div>
+    <div><label>موعد الزيارة القادمة</label><input id="vNext" type="date" value="${v.next||''}"></div>
+  </div><div class="toolbar"><button class="btn gold" id="saveVisit">حفظ الزيارة</button></div>`,()=>{
+    $('vSite').value=v.site||'';
+    $('saveVisit').onclick=()=>{let site=$('vSite').value;if(!site){alert('اختر الموقع');return}
+      let obj={id:v.id||Date.now(),date:$('vDate').value,site,tech:$('vTech').value.trim(),status:$('vStatus').value,notes:$('vNotes').value.trim(),next:$('vNext').value,by:appProfile?.name||cloudUser?.email||'مستخدم'};
+      if(v.id)visits=visits.map(x=>x.id===v.id?obj:x);else visits.push(obj);
+      $('modal').classList.add('hidden');save();
+    };
+  });
+}
+$('addVisit').onclick=()=>visitForm();
+window.editVisit=id=>visitForm(visits.find(x=>x.id===id));
+window.delVisit=id=>{if(confirm('حذف الزيارة؟')){visits=visits.filter(x=>x.id!==id);save()}};
+function renderVisits(){
+  let q=($('visitSearch')?.value||'').toLowerCase();
+  let arr=[...visits].filter(v=>(String(v.site||'')+' '+String(v.tech||'')+' '+String(v.status||'')+' '+String(v.notes||'')).toLowerCase().includes(q)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  $('visitsBody').innerHTML=arr.map(v=>`<tr><td>${esc(v.date)}</td><td>${esc(v.site)}</td><td>${esc(v.tech||'—')}</td><td>${esc(v.status)}</td><td>${esc(v.notes||'—')}</td><td>${esc(v.next||'—')}</td><td class="actions"><button class="btn light" onclick="editVisit(${v.id})">تعديل</button> <button class="btn danger" onclick="delVisit(${v.id})">حذف</button></td></tr>`).join('');
+  $('visitsEmpty').classList.toggle('hidden',arr.length>0);
+}
+$('visitSearch').oninput=renderVisits;
+$('clearNotifications').onclick=()=>{if(confirm('مسح سجل الإشعارات على هذا الجهاز؟')){notificationLog=[];saveNotificationLog()}};
 
 function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
 function exportFor(kind){
@@ -370,7 +485,9 @@ function exportFor(kind){
  if(kind==='sites')rows=[['الموقع','العميل','التليفون','العنوان','عدد المصاعد','الصيانة الشهرية'],...sites.map(x=>[x.name,x.client,x.phone,x.address,x.lifts,x.fee])];
  if(kind==='moves')rows=[['التاريخ','النوع','البيان','الموقع','المبلغ'],...moves.map(x=>[x.date,x.type,x.desc,x.site,x.amount])];
  if(kind==='items')rows=[['الصنف','التصنيف','الوحدة','الكمية','حد التنبيه','سعر الشراء','سعر البيع'],...items.map(x=>[x.name,x.category||'',x.unit||'قطعة',x.qty,x.minQty||0,x.buy,x.sell])];
- if(kind==='estimates')rows=[['التاريخ','العميل','الموقع','عدد البنود','الإجمالي'],...estimates.map(x=>[x.date,x.client,x.site,(x.lines||[]).length,x.total])];
+ if(kind==='notes')rows=[['التاريخ','الموقع','عنوان الملاحظة','التفاصيل','أضافها'],...notes.map(x=>[x.date,x.site,x.title,x.text,x.by])];
+  if(kind==='visits')rows=[['تاريخ الزيارة','الموقع','الفني','الحالة','الأعمال والملاحظات','الزيارة القادمة','أضافها'],...visits.map(x=>[x.date,x.site,x.tech,x.status,x.notes,x.next,x.by])];
+  if(kind==='estimates')rows=[['تاريخ المقايسة','العميل','الموقع','البند','الكمية','سعر الوحدة','إجمالي البند','إجمالي البنود','الخصم','الإجمالي النهائي','ملاحظات'],...estimates.flatMap(x=>(x.lines||[]).map((ln,i)=>[x.date,x.client,x.site,ln.name,ln.qty,ln.price,ln.total,i===0?x.subtotal:'',i===0?x.discount:'',i===0?x.total:'',i===0?x.notes||'':'']))];
  let csv='\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');let a=document.createElement('a'),u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);
 }
 function importFor(kind){
@@ -390,13 +507,13 @@ function importFor(kind){
  if(kind==='estimateLines'){renderEstimateRows();alert('تمت إضافة البنود للمقايسة الحالية. راجعها ثم اضغط حفظ المقايسة.')}else{save();alert('تم استيراد البيانات إلى الجدول بنجاح')}
  }catch(e){alert('لم يتم الاستيراد: '+(e.message||'تحقق من تنسيق الملف'))}};input.click();
 }
-function render(){let inc=moves.filter(m=>m.type==='دخل').reduce((a,m)=>a+m.amount,0),out=moves.filter(m=>m.type==='مصروف').reduce((a,m)=>a+m.amount,0),net=inc-out,subs=sites.reduce((a,s)=>a+(+s.fee||0),0);$('incomeTotal').textContent=money(inc);$('expenseTotal').textContent=money(out);$('netTotal').textContent=money(net);$('siteCount').textContent=sites.length;$('rIncome').textContent=money(inc);$('rExpense').textContent=money(out);$('rNet').textContent=money(net);$('rSubs').textContent=money(subs);updateRevenueVisibility();renderSites();renderMoves();renderItems();renderEstimates()}
+function render(){let inc=moves.filter(m=>m.type==='دخل').reduce((a,m)=>a+m.amount,0),out=moves.filter(m=>m.type==='مصروف').reduce((a,m)=>a+m.amount,0),net=inc-out,subs=sites.reduce((a,s)=>a+(+s.fee||0),0);$('incomeTotal').textContent=money(inc);$('expenseTotal').textContent=money(out);$('netTotal').textContent=money(net);$('siteCount').textContent=sites.length;$('rIncome').textContent=money(inc);$('rExpense').textContent=money(out);$('rNet').textContent=money(net);$('rSubs').textContent=money(subs);updateRevenueVisibility();renderSites();renderMoves();renderItems();renderEstimates();renderNotes();renderVisits();renderNotifications()}
 function startVoice(statusId){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('التسجيل الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome على جهازك.');return}let rec=new SR();rec.lang='ar-EG';rec.interimResults=false;rec.maxAlternatives=1;$(statusId).textContent='جاري الاستماع... اتكلم الآن';rec.onresult=e=>{voiceDraft=e.results[0][0].transcript;$(statusId).textContent='تم التعرف على: '+voiceDraft;voiceReview(voiceDraft,statusId)};rec.onerror=e=>$(statusId).textContent='لم يتم التعرف على الصوت. حاول مرة أخرى.';rec.onend=()=>{};rec.start()}
 function voiceReview(txt,statusId){openModal('مراجعة التسجيل الصوتي',`<p class="note">راجع النص وعدّله إذا لزم قبل تحويله إلى حركة مالية.</p><textarea id="voiceText" rows="3">${esc(txt)}</textarea><div class="formgrid"><div><label>نوع الحركة</label><select id="vType"><option value="دخل">إيراد / تحصيل</option><option value="مصروف">مصروف</option></select></div><div><label>المبلغ (اكتبه بعد مراجعة الكلام)</label><input id="vAmount" type="number" min="0"></div><div><label>البيان</label><input id="vDesc" value="${esc(txt)}"></div><div><label>الموقع</label><select id="vSite">${siteOptions()}</select></div></div><div class="toolbar"><button class="btn gold" id="saveVoice">اعتماد الحركة</button><button class="btn light" id="voiceCancel">إلغاء</button></div>`,()=>{$('voiceCancel').onclick=()=>$('modal').classList.add('hidden');$('saveVoice').onclick=()=>{let amount=+$('vAmount').value,desc=$('vDesc').value.trim();if(amount<=0||!desc){alert('راجع البيان والمبلغ');return}moves.push({id:Date.now(),type:$('vType').value,date:new Date().toISOString().slice(0,10),desc,site:$('vSite').value,amount});$('modal').classList.add('hidden');$(statusId).textContent='تمت إضافة الحركة بعد اعتمادك';save()}})}
 $('voiceHome').onclick=()=>startVoice('voiceStatus');$('voiceMoves').onclick=()=>startVoice('voiceStatus2');
-$('exportData').onclick=()=>{let data={app:'POWER TECH',version:1,exportedAt:new Date().toISOString(),sites,moves,items,estimates};let a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=url;a.download='PowerTech-backup.json';a.click();URL.revokeObjectURL(url)};
-$('restoreData').onclick=()=>{let f=$('importData').files[0];if(!f){alert('اختر ملف النسخة الاحتياطية');return}let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.sites)||!Array.isArray(d.moves)||!Array.isArray(d.items))throw 0;if(!confirm('سيتم استبدال البيانات الحالية. هل تريد المتابعة؟'))return;sites=d.sites;moves=d.moves;items=d.items;estimates=Array.isArray(d.estimates)?d.estimates:[];save();alert('تمت استعادة البيانات')}catch(e){alert('الملف غير صالح أو ليس نسخة Power Tech')}};r.readAsText(f)};
-resetEstimate();render();
+$('exportData').onclick=()=>{let data={app:'POWER TECH',version:2,exportedAt:new Date().toISOString(),sites,moves,items,estimates,notes,visits};let a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=url;a.download='PowerTech-backup.json';a.click();URL.revokeObjectURL(url)};
+$('restoreData').onclick=()=>{let f=$('importData').files[0];if(!f){alert('اختر ملف النسخة الاحتياطية');return}let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.sites)||!Array.isArray(d.moves)||!Array.isArray(d.items))throw 0;if(!confirm('سيتم استبدال البيانات الحالية. هل تريد المتابعة؟'))return;sites=d.sites;moves=d.moves;items=d.items;estimates=Array.isArray(d.estimates)?d.estimates:[];notes=Array.isArray(d.notes)?d.notes:[];visits=Array.isArray(d.visits)?d.visits:[];save();alert('تمت استعادة البيانات')}catch(e){alert('الملف غير صالح أو ليس نسخة Power Tech')}};r.readAsText(f)};
+refreshEstimateSites();resetEstimate();render();renderNotifications();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 </script>
 </body></html>
