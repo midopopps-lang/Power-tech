@@ -32,10 +32,11 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
 .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
 .hidden{display:none!important}.empty{text-align:center;color:var(--muted);padding:30px}
 .voice{display:flex;align-items:center;gap:12px;background:#fff8e8;border:1px solid #ead7a7;border-radius:12px;padding:14px;margin:14px 0}
-.mic{width:48px;height:48px;border:0;border-radius:50%;background:#b88e3e;color:#fff;font-size:21px;cursor:pointer}
+.mic{width:48px;height:48px;border:0;border-radius:50%;background:#b88e3e;color:#fff;font-size:21px;cursor:pointer;flex-shrink:0}
 .status{font-size:12px;color:#77602d}.note{font-size:12px;color:var(--muted);line-height:1.8}
 .modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;padding:15px;z-index:5}.modalbox{background:white;border-radius:15px;padding:20px;width:min(560px,100%);max-height:90vh;overflow:auto}
-.actions button{margin-left:5px}.pill{padding:4px 8px;border-radius:20px;background:#eef3f0;color:#24734f;font-size:11px}
+.actions button{margin-left:5px;margin-bottom:3px}.pill{padding:4px 8px;border-radius:20px;background:#eef3f0;color:#24734f;font-size:11px;display:inline-block}
+.pill.warn{background:#fff4e5;color:#b26a00}.pill.bad{background:#fdeaea;color:#a83e3e}
 @media(max-width:850px){.layout{grid-template-columns:1fr}nav{display:flex;overflow:auto;padding:8px}.navbtn{white-space:nowrap;width:auto;margin:0 3px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:15px}}
 @media(max-width:480px){.formgrid{grid-template-columns:1fr}.cards{gap:8px}.card{padding:13px}.card strong{font-size:19px}}
 @media print{header,nav,main{display:none!important}.layout{display:block}.modal{position:static;background:none;display:block;padding:0}.modalbox{max-height:none;width:100%}.no-print,#closeModal,#modalTitle{display:none!important}}
@@ -60,6 +61,8 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
  <button class="navbtn active" data-page="home"><span>▦</span> الرئيسية</button>
  <button class="navbtn" data-page="sites"><span>⌂</span> المواقع والصيانة</button>
  <button class="navbtn" data-page="moves"><span>↕</span> الإيرادات والمصروفات</button>
+ <button class="navbtn" data-page="faults"><span>⚠</span> الأعطال</button>
+ <button class="navbtn" data-page="transfers"><span>⇄</span> الانتقالات</button>
  <button class="navbtn" data-page="inventory"><span>▣</span> قطع الغيار</button>
  <button class="navbtn" data-page="estimates"><span>▤</span> بضاعة تركيب مصعد</button>
  <button class="navbtn" data-page="notes"><span>✎</span> الملاحظات</button>
@@ -79,13 +82,14 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
  </div>
  <div class="toolbar" id="revenuePrivacyControls" style="display:none"><button class="btn light toggleRevenueBtn" type="button">إخفاء إجمالي الإيرادات</button></div>
  <div class="panel"><h3>آخر الحركات المالية</h3><div id="recentMoves" class="empty">لا توجد حركات مسجلة حتى الآن</div></div>
- <div class="voice"><button class="mic" id="voiceHome" title="تسجيل صوتي">🎙</button><div><b>إضافة حركة بالصوت</b><div class="status" id="voiceStatus">اضغط على الميكروفون وتكلم بالعربية</div></div></div>
+ <div class="voice"><button class="mic" data-voice="moves" data-status="voiceHomeStatus" title="تسجيل صوتي">🎙</button><div><b>أمر صوتي سريع (حركة مالية أو تنقل بين الأقسام)</b><div class="status" id="voiceHomeStatus">اضغط على الميكروفون وتكلم بالعربية (مثال: استلمت صيانة برج الهدى 2500 أو افتح الأعطال)</div></div></div>
  <p class="note">كل البيانات تظهر في جداول ثابتة، ويمكن استيراد ملفات Excel وCSV وWord إلى الأقسام المناسبة بعد مراجعة البيانات.</p>
 </section>
 
 <section id="sites" class="page hidden">
  <h2>المواقع والصيانة</h2><div class="sub">ملف مستقل لكل موقع ومتابعة الاشتراك والتحصيل</div>
  <div class="toolbar"><button class="btn gold" id="addSite">＋ إضافة موقع</button><button class="btn light" onclick="importFor('sites')">استيراد Excel / Word</button><button class="btn light" onclick="exportFor('sites')">تصدير جدول</button><input id="siteSearch" placeholder="بحث في الجدول..." style="max-width:280px"></div>
+ <div class="voice"><button class="mic" data-voice="sites" data-status="voiceSitesStatus" title="تسجيل صوتي">🎙</button><div><b>إضافة موقع بالصوت</b><div class="status" id="voiceSitesStatus">اضغط على الميكروفون وقل اسم الموقع والعميل والاشتراك</div></div></div>
  <div class="tablewrap"><table><thead><tr><th>الموقع</th><th>العميل</th><th>التليفون</th><th>عدد المصاعد</th><th>الصيانة الشهرية</th><th>إجراءات</th></tr></thead><tbody id="sitesBody"></tbody></table></div>
  <div id="sitesEmpty" class="empty">لم تتم إضافة مواقع بعد. أضف البيانات يدويًا أو استورد جدول Excel / Word.</div>
 </section>
@@ -93,9 +97,49 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
 <section id="moves" class="page hidden">
  <h2>الإيرادات والمصروفات</h2><div class="sub">سجل كل تحصيل أو مصروف مع ربطه بالموقع عند الحاجة</div>
  <div class="toolbar"><button class="btn gold" id="addMove">＋ تسجيل حركة</button><button class="btn light" onclick="importFor('moves')">استيراد Excel / Word</button><button class="btn light" onclick="exportFor('moves')">تصدير جدول</button><input id="moveSearch" placeholder="بحث في الجدول..." style="max-width:240px"></div>
- <div class="voice"><button class="mic" id="voiceMoves">🎙</button><div><b>سجل الحركة بصوتك</b><div class="status" id="voiceStatus2">مثال: استلمت صيانة برج الهدى 2500 جنيه</div></div></div>
+ <div class="voice"><button class="mic" data-voice="moves" data-status="voiceMovesStatus">🎙</button><div><b>سجل الحركة بصوتك</b><div class="status" id="voiceMovesStatus">مثال: استلمت صيانة برج الهدى 2500 جنيه أو صرفت 300 جنيه خامات</div></div></div>
  <div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th>الموقع</th><th>المبلغ</th><th>إجراءات</th></tr></thead><tbody id="movesBody"></tbody></table></div>
  <div id="movesEmpty" class="empty">لا توجد حركات مالية مسجلة.</div>
+</section>
+
+<section id="faults" class="page hidden">
+ <h2>إدارة الأعطال والبلاغات</h2><div class="sub">تسجيل أعطال المصاعد ومتابعة حالة الإصلاح والفني المسؤول</div>
+ <div class="cards">
+  <div class="card"><small>إجمالي الأعطال</small><strong id="faultTotal">0</strong></div>
+  <div class="card"><small>أعطال مفتوحة / جارية</small><strong class="red" id="faultOpen">0</strong></div>
+  <div class="card"><small>أعطال عاجلة</small><strong class="red" id="faultUrgent">0</strong></div>
+  <div class="card"><small>تم إصلاحها</small><strong class="green" id="faultDone">0</strong></div>
+ </div>
+ <div class="toolbar">
+  <button class="btn gold" id="addFault">＋ تسجيل عطل</button>
+  <button class="btn light" onclick="exportFor('faults')">تصدير جدول الأعطال</button>
+  <select id="faultFilter" style="max-width:180px">
+   <option value="">كل الحالات</option>
+   <option value="جديد">جديد</option>
+   <option value="جاري الإصلاح">جاري الإصلاح</option>
+   <option value="تم الإصلاح">تم الإصلاح</option>
+  </select>
+  <input id="faultSearch" placeholder="بحث في الأعطال..." style="max-width:240px">
+ </div>
+ <div class="voice"><button class="mic" data-voice="faults" data-status="voiceFaultsStatus">🎙</button><div><b>تسجيل عطل بالصوت</b><div class="status" id="voiceFaultsStatus">مثال: عطل عاجل في برج الهدى المصعد متوقف في الدور الثالث</div></div></div>
+ <div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الموقع</th><th>وصف العطل</th><th>الأولوية</th><th>الحالة</th><th>الفني</th><th>الإجراء / الحل</th><th>إجراءات</th></tr></thead><tbody id="faultsBody"></tbody></table></div>
+ <div id="faultsEmpty" class="empty">لا توجد أعطال مسجلة حتى الآن.</div>
+</section>
+
+<section id="transfers" class="page hidden">
+ <h2>سجل الانتقالات</h2><div class="sub">متابعة انتقالات الفنيين والموظفين بين المواقع وتكاليف الانتقال</div>
+ <div class="cards">
+  <div class="card"><small>عدد الانتقالات</small><strong id="transferCount">0</strong></div>
+  <div class="card"><small>إجمالي تكلفة الانتقالات</small><strong class="red" id="transferTotal">0.00 ج.م</strong></div>
+ </div>
+ <div class="toolbar">
+  <button class="btn gold" id="addTransfer">＋ تسجيل انتقال</button>
+  <button class="btn light" onclick="exportFor('transfers')">تصدير جدول الانتقالات</button>
+  <input id="transferSearch" placeholder="بحث بالموظف أو الموقع..." style="max-width:260px">
+ </div>
+ <div class="voice"><button class="mic" data-voice="transfers" data-status="voiceTransfersStatus">🎙</button><div><b>تسجيل انتقال بالصوت</b><div class="status" id="voiceTransfersStatus">مثال: انتقال أحمد من فيصل إلى برج الهدى صيانة طارئة 50 جنيه</div></div></div>
+ <div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الموظف / الفني</th><th>من</th><th>إلى (الموقع)</th><th>الغرض</th><th>الوسيلة</th><th>التكلفة</th><th>إجراءات</th></tr></thead><tbody id="transfersBody"></tbody></table></div>
+ <div id="transfersEmpty" class="empty">لا توجد انتقالات مسجلة حتى الآن.</div>
 </section>
 
 <section id="inventory" class="page hidden">
@@ -107,6 +151,7 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
   <div class="card"><small>قيمة المخزون بسعر الشراء</small><strong id="invValue">0.00 ج.م</strong></div>
  </div>
  <div class="toolbar"><button class="btn gold" id="addItem">＋ إضافة صنف</button><button class="btn light" onclick="importFor('items')">استيراد Excel / Word</button><button class="btn light" onclick="exportFor('items')">تصدير جدول</button><input id="itemSearch" placeholder="بحث بالاسم أو التصنيف..." style="max-width:240px"></div>
+ <div class="voice"><button class="mic" data-voice="items" data-status="voiceItemsStatus">🎙</button><div><b>إضافة صنف للمخزون بالصوت</b><div class="status" id="voiceItemsStatus">مثال: كالون باب مصعد عدد 5 قطع</div></div></div>
  <div class="tablewrap"><table><thead><tr><th>الصنف</th><th>التصنيف</th><th>الوحدة</th><th>الرصيد</th><th>حد التنبيه</th><th>شراء</th><th>بيع</th><th>قيمة الرصيد</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="itemsBody"></tbody></table></div>
  <div id="itemsEmpty" class="empty">لا توجد أصناف مسجلة بعد.</div>
  <h3 style="margin-top:24px">آخر حركات المخزون</h3>
@@ -114,7 +159,6 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
  <div id="stockHistoryEmpty" class="empty">لا توجد حركات مخزون حتى الآن.</div>
  <p class="note">مهم: إعداد المقايسة لا يخصم من المخزون. يتم خصم الكميات عند تسجيل الصرف الفعلي للموقع من زر «حركة مخزون».</p>
 </section>
-
 
 <section id="estimates" class="page hidden">
  <h2>حساب بضاعة تركيب مصعد</h2><div class="sub">مقايسة خامات ومكونات المصعد — إجمالي كل بند والإجمالي النهائي تلقائياً</div>
@@ -125,6 +169,7 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
    <div><label>التاريخ</label><input id="eDate" type="date"></div>
    <div><label>ملاحظات</label><input id="eNotes" placeholder="ملاحظات اختيارية"></div>
   </div>
+  <div class="voice"><button class="mic" data-voice="estimateLines" data-status="voiceEstStatus">🎙</button><div><b>إضافة بند للمقايسة بالصوت</b><div class="status" id="voiceEstStatus">مثال: ماكينة إيطالي عدد 1 بسعر 45000 جنيه</div></div></div>
   <div class="toolbar" style="justify-content:space-between;align-items:center">
    <b>بنود المقايسة</b><span><button class="btn light" onclick="importFor('estimateLines')">استيراد بنود Excel / Word</button> <button class="btn gold" id="addEstimateRow">＋ إضافة بند</button></span>
   </div>
@@ -144,6 +189,7 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
 <section id="notes" class="page hidden">
   <h2>الملاحظات</h2><div class="sub">سجل ملاحظات الإدارة والموظفين واربط كل ملاحظة بالموقع عند الحاجة</div>
   <div class="toolbar"><button class="btn gold" id="addNote">＋ إضافة ملاحظة</button><button class="btn light" onclick="exportFor('notes')">تصدير جدول</button><input id="noteSearch" placeholder="بحث في الملاحظات..." style="max-width:260px"></div>
+  <div class="voice"><button class="mic" data-voice="notes" data-status="voiceNotesStatus">🎙</button><div><b>تسجيل ملاحظة بالصوت</b><div class="status" id="voiceNotesStatus">اضغط على الميكروفون وسجل ملاحظتك صوتياً</div></div></div>
   <div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الموقع</th><th>عنوان الملاحظة</th><th>الملاحظة</th><th>أضافها</th><th>إجراءات</th></tr></thead><tbody id="notesBody"></tbody></table></div>
   <div id="notesEmpty" class="empty">لا توجد ملاحظات مسجلة.</div>
 </section>
@@ -151,6 +197,7 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
 <section id="visits" class="page hidden">
   <h2>الزيارة الشهرية للمواقع</h2><div class="sub">متابعة الزيارات الدورية لكل موقع وتسجيل حالة المصعد والأعمال المطلوبة</div>
   <div class="toolbar"><button class="btn gold" id="addVisit">＋ تسجيل زيارة شهرية</button><button class="btn light" onclick="exportFor('visits')">تصدير جدول الزيارات</button><input id="visitSearch" placeholder="بحث في الزيارات..." style="max-width:260px"></div>
+  <div class="voice"><button class="mic" data-voice="visits" data-status="voiceVisitsStatus">🎙</button><div><b>تسجيل زيارة شهرية بالصوت</b><div class="status" id="voiceVisitsStatus">مثال: زيارة برج الهدى تم تشحيم الدلائل وحالة المصعد جيد</div></div></div>
   <div class="tablewrap"><table><thead><tr><th>تاريخ الزيارة</th><th>الموقع</th><th>الفني / الموظف</th><th>حالة المصعد</th><th>الأعمال والملاحظات</th><th>الزيارة القادمة</th><th>إجراءات</th></tr></thead><tbody id="visitsBody"></tbody></table></div>
   <div id="visitsEmpty" class="empty">لا توجد زيارات مسجلة.</div>
 </section>
@@ -178,7 +225,7 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
 <section id="backup" class="page hidden">
  <h2>النسخ الاحتياطي والبيانات</h2><div class="sub">احتفظ بنسخة من بياناتك بانتظام</div>
  <div class="panel">
-  <h3>تصدير نسخة احتياطية</h3><p class="note">ينزل ملف JSON يحتوي على المواقع والحركات والأصناف المسجلة في هذا المتصفح.</p>
+  <h3>تصدير نسخة احتياطية</h3><p class="note">ينزل ملف JSON يحتوي على المواقع والحركات والأصناف والأعطال والانتقالات المسجلة في هذا المتصفح.</p>
   <button class="btn gold" id="exportData">تنزيل نسخة احتياطية</button>
   <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
   <h3>استعادة نسخة احتياطية</h3><input type="file" id="importData" accept=".json,application/json">
@@ -199,7 +246,7 @@ table{width:100%;border-collapse:collapse;background:white;font-size:13px}th,td{
 <script>
 const $=id=>document.getElementById(id);
 const load=(k)=>{try{return JSON.parse(localStorage.getItem('pt_'+k)||'[]')}catch(e){return []}};
-let sites=load('sites'),moves=load('moves'),items=load('items'),estimates=load('estimates'),notes=load('notes'),visits=load('visits'),editingEstimateId=null,voiceDraft='';
+let sites=load('sites'),moves=load('moves'),items=load('items'),estimates=load('estimates'),notes=load('notes'),visits=load('visits'),faults=load('faults'),transfers=load('transfers'),editingEstimateId=null,voiceDraft='';
 let cloudUser=null,cloudDb=null,cloudReady=false,cloudUnsubs=[],saveTimer=null,appProfile=null;
 let revenueVisible=localStorage.getItem('pt_revenue_visible')!=='false';
 function isAdminUser(){return !!(appProfile&&appProfile.role==='admin')}
@@ -216,19 +263,18 @@ function updateRevenueVisibility(){
  else if(!revenueVisible){$('incomeTotal').textContent='مخفي';$('rIncome').textContent='مخفي'}
 }
 const firebaseConfig={apiKey:'AIzaSyARniCmuR-s-wsmOGiHfOfSpjaxbnN2JX4',authDomain:'power-tech-e0962.firebaseapp.com',projectId:'power-tech-e0962',storageBucket:'power-tech-e0962.firebasestorage.app',messagingSenderId:'960643104935',appId:'1:960643104935:web:97f9185448ea1a4a6fdb82'};
-const dataKinds=['sites','moves','items','estimates','notes','visits'];
-function getData(k){return ({sites,moves,items,estimates,notes,visits})[k]}
-function setData(k,v){if(k==='sites')sites=v;else if(k==='moves')moves=v;else if(k==='items')items=v;else if(k==='estimates')estimates=v;else if(k==='notes')notes=v;else if(k==='visits')visits=v}
+const dataKinds=['sites','moves','items','estimates','notes','visits','faults','transfers'];
+function getData(k){return ({sites,moves,items,estimates,notes,visits,faults,transfers})[k]}
+function setData(k,v){if(k==='sites')sites=v;else if(k==='moves')moves=v;else if(k==='items')items=v;else if(k==='estimates')estimates=v;else if(k==='notes')notes=v;else if(k==='visits')visits=v;else if(k==='faults')faults=v;else if(k==='transfers')transfers=v}
 function localSave(){dataKinds.forEach(k=>localStorage.setItem('pt_'+k,JSON.stringify(getData(k))))}
 function setCloudStatus(t){$('cloudStatus').textContent=t}
 
 let notificationLog=(()=>{try{return JSON.parse(localStorage.getItem('pt_notifications')||'[]')}catch(e){return []}})();
-let cloudInitialLoaded=false;
 function saveNotificationLog(){localStorage.setItem('pt_notifications',JSON.stringify(notificationLog.slice(0,100)));renderNotifications()}
 function addEmployeeNotification(kind,row){
-  const who=row.by||'موظف';
-  const labels={sites:'المواقع',moves:'الحركات المالية',items:'المخزون',estimates:'المقايسات',notes:'الملاحظات',visits:'الزيارات الشهرية'};
-  const detail=row.name||row.desc||row.client||row.title||row.site||row.itemName||'تمت إضافة سجل جديد';
+  const who=row.by||row.emp||row.tech||'موظف';
+  const labels={sites:'المواقع',moves:'الحركات المالية',items:'المخزون',estimates:'المقايسات',notes:'الملاحظات',visits:'الزيارات الشهرية',faults:'الأعطال',transfers:'الانتقالات'};
+  const detail=row.name||row.desc||row.client||row.title||row.site||row.itemName||row.to||'تمت إضافة سجل جديد';
   const item={id:Date.now()+Math.random(),at:new Date().toLocaleString('ar-EG'),who,kind:labels[kind]||kind,detail};
   notificationLog.unshift(item);saveNotificationLog();
   if('Notification' in window && Notification.permission==='granted'){
@@ -244,8 +290,6 @@ function renderNotifications(){
   body.innerHTML=notificationLog.map(n=>`<tr><td>${esc(n.at)}</td><td>${esc(n.who)}</td><td>${esc(n.kind)}</td><td>${esc(n.detail)}</td></tr>`).join('');
   const emptyNotice=$('notificationsEmpty');
   if(emptyNotice) emptyNotice.classList.toggle('hidden',notificationLog.length>0);
-  const countBadge=$('notificationCount');
-  if(countBadge) countBadge.textContent=notificationLog.length?'('+notificationLog.length+')':'';
 }
 
 function stopCloudListeners(){cloudUnsubs.forEach(fn=>fn());cloudUnsubs=[];cloudReady=false}
@@ -259,10 +303,8 @@ async function startCloudSync(){
  if(!anyCloud&&anyLocal&&appProfile.role==='admin'&&confirm('وجدنا بيانات محفوظة على هذا الجهاز. هل تريد نقلها إلى قاعدة الشركة السحابية لأول مرة؟')){
   let batch=cloudDb.batch();dataKinds.forEach(k=>batch.set(col.doc(k),{rows:getData(k),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:cloudUser.uid}));await batch.commit();
  } else if(anyCloud){
-  // لا تستبدل بيانات الجهاز الفارغة إذا كان مستند هذا القسم غير موجود على السحابة.
   refs.forEach((d,i)=>{if(d.exists&&Array.isArray(d.data().rows))setData(dataKinds[i],d.data().rows)});
   localSave();render();
-  // المدير ينشئ المستندات الناقصة من البيانات المحلية بدلاً من ترك أقسام ناقصة.
   if(appProfile.role==='admin'){
    const missing=refs.map((d,i)=>({d,k:dataKinds[i]})).filter(x=>!x.d.exists);
    if(missing.length){let batch=cloudDb.batch();missing.forEach(x=>batch.set(col.doc(x.k),{rows:getData(x.k),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:cloudUser.uid}));await batch.commit();}
@@ -321,13 +363,15 @@ try{
 
 const money=n=>(Number(n)||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م';
 $('today').textContent=new Date().toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
-function page(p){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$(p).classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===p));}
+function page(p){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));if($(p))$(p).classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===p));}
 document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>page(b.dataset.page));
 function openModal(title,html,after){$('modalTitle').textContent=title;$('modalContent').innerHTML=html;$('modal').classList.remove('hidden');if(after)after()}
 $('closeModal').onclick=()=>$('modal').classList.add('hidden');
 $('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.add('hidden')};
 const siteOptions=()=>'<option value="">بدون ربط بموقع</option>'+sites.map(s=>`<option>${esc(s.name)}</option>`).join('');
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const whoBy=()=>appProfile?.name||cloudUser?.email||'مستخدم';
+
 function siteForm(s={}){openModal(s.id?'تعديل موقع':'إضافة موقع',`<div class="formgrid">
 <div><label>اسم الموقع *</label><input id="fName" value="${esc(s.name||'')}" placeholder="مثال: برج الهدى"></div>
 <div><label>اسم العميل</label><input id="fClient" value="${esc(s.client||'')}"></div>
@@ -335,21 +379,106 @@ function siteForm(s={}){openModal(s.id?'تعديل موقع':'إضافة موق�
 <div><label>العنوان</label><input id="fAddress" value="${esc(s.address||'')}"></div>
 <div><label>عدد المصاعد</label><input id="fLifts" type="number" min="0" value="${s.lifts||1}"></div>
 <div><label>الصيانة الشهرية (جنيه)</label><input id="fFee" type="number" min="0" value="${s.fee||0}"></div>
-</div><div class="toolbar"><button class="btn gold" id="saveSite">حفظ الموقع</button></div>`,()=>{$('saveSite').onclick=()=>{let name=$('fName').value.trim();if(!name){alert('اكتب اسم الموقع');return}let obj={id:s.id||Date.now(),name,client:$('fClient').value,phone:$('fPhone').value,address:$('fAddress').value,lifts:+$('fLifts').value,fee:+$('fFee').value};if(s.id)sites=sites.map(x=>x.id===s.id?obj:x);else sites.push(obj);refreshEstimateSites($('eSite')?.value||'');$('modal').classList.add('hidden');save()}})}
+</div><div class="toolbar"><button class="btn gold" id="saveSite">حفظ الموقع</button></div>`,()=>{$('saveSite').onclick=()=>{let name=$('fName').value.trim();if(!name){alert('اكتب اسم الموقع');return}let obj={id:s.id||Date.now(),name,client:$('fClient').value,phone:$('fPhone').value,address:$('fAddress').value,lifts:+$('fLifts').value,fee:+$('fFee').value,by:s.by||whoBy()};if(s.id)sites=sites.map(x=>x.id===s.id?obj:x);else sites.push(obj);refreshEstimateSites($('eSite')?.value||'');$('modal').classList.add('hidden');save()}})}
 $('addSite').onclick=()=>siteForm();
 function renderSites(){let q=($('siteSearch').value||'').toLowerCase();let arr=sites.filter(s=>(s.name+s.client).toLowerCase().includes(q));$('sitesBody').innerHTML=arr.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.client)}</td><td>${esc(s.phone)}</td><td>${s.lifts||0}</td><td>${money(s.fee)}</td><td class="actions"><button class="btn light" onclick="editSite(${s.id})">تعديل</button><button class="btn danger" onclick="delSite(${s.id})">حذف</button></td></tr>`).join('');$('sitesEmpty').classList.toggle('hidden',arr.length>0)}
 window.editSite=id=>siteForm(sites.find(x=>x.id===id));window.delSite=id=>{if(confirm('تأكيد حذف الموقع؟')){sites=sites.filter(x=>x.id!==id);refreshEstimateSites();save()}};
 $('siteSearch').oninput=renderSites;$('moveSearch').oninput=renderMoves;$('itemSearch').oninput=renderItems;
+
 function moveForm(m={}){openModal(m.id?'تعديل حركة':'تسجيل حركة مالية',`<div class="formgrid">
 <div><label>نوع الحركة</label><select id="mType"><option value="دخل" ${m.type==='دخل'?'selected':''}>إيراد / تحصيل</option><option value="مصروف" ${m.type==='مصروف'?'selected':''}>مصروف</option></select></div>
 <div><label>التاريخ</label><input id="mDate" type="date" value="${m.date||new Date().toISOString().slice(0,10)}"></div>
 <div><label>البيان</label><input id="mDesc" value="${esc(m.desc||'')}" placeholder="مثال: صيانة شهر ديسمبر"></div>
 <div><label>الموقع</label><select id="mSite">${siteOptions()}</select></div>
 <div><label>المبلغ بالجنيه</label><input id="mAmount" type="number" min="0" value="${m.amount||''}"></div>
-</div><div class="toolbar"><button class="btn gold" id="saveMove">حفظ الحركة</button></div>`,()=>{$('mSite').value=m.site||'';$('saveMove').onclick=()=>{let desc=$('mDesc').value.trim(),amount=+$('mAmount').value;if(!desc||amount<=0){alert('اكتب البيان والمبلغ بشكل صحيح');return}let obj={id:m.id||Date.now(),type:$('mType').value,date:$('mDate').value,desc,site:$('mSite').value,amount};if(m.id)moves=moves.map(x=>x.id===m.id?obj:x);else moves.push(obj);$('modal').classList.add('hidden');save()}})}
+</div><div class="toolbar"><button class="btn gold" id="saveMove">حفظ الحركة</button></div>`,()=>{$('mSite').value=m.site||'';$('saveMove').onclick=()=>{let desc=$('mDesc').value.trim(),amount=+$('mAmount').value;if(!desc||amount<=0){alert('اكتب البيان والمبلغ بشكل صحيح');return}let obj={id:m.id||Date.now(),type:$('mType').value,date:$('mDate').value,desc,site:$('mSite').value,amount,by:m.by||whoBy()};if(m.id)moves=moves.map(x=>x.id===m.id?obj:x);else moves.push(obj);$('modal').classList.add('hidden');save()}})}
 $('addMove').onclick=()=>moveForm();
 window.editMove=id=>moveForm(moves.find(x=>x.id===id));window.delMove=id=>{if(confirm('حذف الحركة؟')){moves=moves.filter(x=>x.id!==id);save()}};
 function renderMoves(){let q=($('moveSearch')?.value||'').toLowerCase();let arr=[...moves].filter(m=>(String(m.date||'')+String(m.type||'')+String(m.desc||'')+String(m.site||'')).toLowerCase().includes(q)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));$('movesBody').innerHTML=arr.map(m=>`<tr><td>${esc(m.date)}</td><td><span class="pill">${esc(m.type)}</span></td><td>${esc(m.desc)}</td><td>${esc(m.site)}</td><td>${money(m.amount)}</td><td class="actions"><button class="btn light" onclick="editMove(${m.id})">تعديل</button><button class="btn danger" onclick="delMove(${m.id})">حذف</button></td></tr>`).join('');$('movesEmpty').classList.toggle('hidden',arr.length>0);$('recentMoves').innerHTML=arr.length?'<div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>النوع</th><th>المبلغ</th></tr></thead><tbody>'+arr.slice(0,5).map(m=>`<tr><td>${esc(m.date)}</td><td>${esc(m.desc)}</td><td>${esc(m.type)}</td><td>${money(m.amount)}</td></tr>`).join('')+'</tbody></table></div>':'لا توجد حركات مسجلة حتى الآن'}
+
+function faultForm(f={}){
+ openModal(f.id?'تعديل بلاغ عطل':'تسجيل عطل مصعد',`<div class="formgrid">
+ <div><label>التاريخ</label><input id="flDate" type="date" value="${f.date||new Date().toISOString().slice(0,10)}"></div>
+ <div><label>الموقع *</label><select id="flSite">${siteOptions()}</select></div>
+ <div><label>الأولوية</label><select id="flPriority"><option value="عاجل" ${f.priority==='عاجل'?'selected':''}>عاجل</option><option value="متوسط" ${(!f.priority||f.priority==='متوسط')?'selected':''}>متوسط</option><option value="عادي" ${f.priority==='عادي'?'selected':''}>عادي</option></select></div>
+ <div><label>حالة العطل</label><select id="flStatus"><option value="جديد" ${(!f.status||f.status==='جديد')?'selected':''}>جديد</option><option value="جاري الإصلاح" ${f.status==='جاري الإصلاح'?'selected':''}>جاري الإصلاح</option><option value="تم الإصلاح" ${f.status==='تم الإصلاح'?'selected':''}>تم الإصلاح</option></select></div>
+ <div><label>الفني المسؤول</label><input id="flTech" value="${esc(f.tech||appProfile?.name||'')}" placeholder="اسم الفني"></div>
+ <div><label>تكلفة الإصلاح (اختياري)</label><input id="flCost" type="number" min="0" value="${f.cost||0}"></div>
+ <div style="grid-column:1/-1"><label>وصف العطل *</label><textarea id="flDesc" rows="3" placeholder="مثال: المصعد متوقف بالدور الثالث / عطل كارتة / باب لا يغلق">${esc(f.desc||'')}</textarea></div>
+ <div style="grid-column:1/-1"><label>الإجراء المنفذ / ملاحظات الإصلاح</label><textarea id="flAction" rows="2" placeholder="ما تم عمله أو قطع الغيار المطلوبة">${esc(f.action||'')}</textarea></div>
+ </div><div class="toolbar"><button class="btn gold" id="saveFault">حفظ العطل</button></div>`,()=>{
+  $('flSite').value=f.site||'';
+  $('saveFault').onclick=()=>{
+   let site=$('flSite').value,desc=$('flDesc').value.trim();
+   if(!desc){alert('اكتب وصف العطل');return}
+   let obj={id:f.id||Date.now(),date:$('flDate').value,site,priority:$('flPriority').value,status:$('flStatus').value,tech:$('flTech').value.trim(),cost:+$('flCost').value||0,desc,action:$('flAction').value.trim(),by:f.by||whoBy()};
+   if(f.id)faults=faults.map(x=>x.id===f.id?obj:x);else faults.push(obj);
+   $('modal').classList.add('hidden');save();
+  };
+ });
+}
+$('addFault').onclick=()=>faultForm();
+window.editFault=id=>faultForm(faults.find(x=>x.id===id));
+window.delFault=id=>{if(confirm('حذف سجل العطل؟')){faults=faults.filter(x=>x.id!==id);save()}};
+window.toggleFaultDone=id=>{let f=faults.find(x=>x.id===id);if(!f)return;f.status=f.status==='تم الإصلاح'?'جاري الإصلاح':'تم الإصلاح';save()};
+function renderFaults(){
+ let q=($('faultSearch')?.value||'').toLowerCase(),st=$('faultFilter')?.value||'';
+ $('faultTotal').textContent=faults.length;
+ $('faultOpen').textContent=faults.filter(f=>f.status!=='تم الإصلاح').length;
+ $('faultUrgent').textContent=faults.filter(f=>f.priority==='عاجل'&&f.status!=='تم الإصلاح').length;
+ $('faultDone').textContent=faults.filter(f=>f.status==='تم الإصلاح').length;
+ let arr=[...faults].filter(f=>(!st||f.status===st)&&(String(f.site||'')+' '+String(f.desc||'')+' '+String(f.tech||'')+' '+String(f.action||'')).toLowerCase().includes(q)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.id||0)-(a.id||0));
+ $('faultsBody').innerHTML=arr.map(f=>{
+  let pCls=f.priority==='عاجل'?'bad':(f.priority==='متوسط'?'warn':'');
+  let sCls=f.status==='تم الإصلاح'?'':(f.status==='جاري الإصلاح'?'warn':'bad');
+  return `<tr><td>${esc(f.date)}</td><td><b>${esc(f.site||'—')}</b></td><td>${esc(f.desc)}</td><td><span class="pill ${pCls}">${esc(f.priority||'متوسط')}</span></td><td><span class="pill ${sCls}">${esc(f.status||'جديد')}</span></td><td>${esc(f.tech||'—')}</td><td>${esc(f.action||'—')}</td><td class="actions"><button class="btn light" onclick="toggleFaultDone(${f.id})">${f.status==='تم الإصلاح'?'إعادة فتح':'تم الإصلاح'}</button><button class="btn light" onclick="editFault(${f.id})">تعديل</button><button class="btn danger" onclick="delFault(${f.id})">حذف</button></td></tr>`;
+ }).join('');
+ $('faultsEmpty').classList.toggle('hidden',arr.length>0);
+}
+$('faultSearch').oninput=renderFaults;$('faultFilter').onchange=renderFaults;
+
+function transferForm(t={}){
+ openModal(t.id?'تعديل انتقال':'تسجيل انتقال فني / موظف',`<div class="formgrid">
+ <div><label>التاريخ</label><input id="trDate" type="date" value="${t.date||new Date().toISOString().slice(0,10)}"></div>
+ <div><label>الموظف / الفني *</label><input id="trEmp" value="${esc(t.emp||appProfile?.name||'')}" placeholder="اسم الفني أو الموظف"></div>
+ <div><label>من (مكان الانطلاق)</label><input id="trFrom" value="${esc(t.from||'')}" placeholder="مثال: مقر الشركة / فيصل / موقع آخر"></div>
+ <div><label>إلى (الموقع المسجل)</label><select id="trSite">${siteOptions()}</select></div>
+ <div><label>أو جهة أخرى (إذا لم تكن موقعاً)</label><input id="trToCustom" value="${esc(t.toCustom||'')}" placeholder="اسم الجهة أو العنوان"></div>
+ <div><label>وسيلة الانتقال</label><select id="trMode"><option ${(!t.mode||t.mode==='مواصلات عامة')?'selected':''}>مواصلات عامة</option><option ${t.mode==='سيارة الشركة'?'selected':''}>سيارة الشركة</option><option ${t.mode==='موتوسيكل / سيارة خاصة'?'selected':''}>موتوسيكل / سيارة خاصة</option><option ${t.mode==='أوبر / تاكسي'?'selected':''}>أوبر / تاكسي</option></select></div>
+ <div><label>الغرض من الانتقال</label><select id="trPurpose"><option ${(!t.purpose||t.purpose==='صيانة دورية')?'selected':''}>صيانة دورية</option><option ${t.purpose==='إصلاح عطل'?'selected':''}>إصلاح عطل</option><option ${t.purpose==='تركيب / توريد'?'selected':''}>تركيب / توريد</option><option ${t.purpose==='معاينة / تحصيل'?'selected':''}>معاينة / تحصيل</option><option ${t.purpose==='أخرى'?'selected':''}>أخرى</option></select></div>
+ <div><label>تكلفة / بدل الانتقال (جنيه)</label><input id="trCost" type="number" min="0" value="${t.cost||0}"></div>
+ <div style="grid-column:1/-1"><label>ملاحظات</label><input id="trNotes" value="${esc(t.notes||'')}" placeholder="أي تفاصيل إضافية"></div>
+ ${!t.id?'<div style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="trAddExpense" type="checkbox" style="width:auto"> إضافة التكلفة تلقائياً إلى المصروفات</label></div>':''}
+ </div><div class="toolbar"><button class="btn gold" id="saveTransfer">حفظ الانتقال</button></div>`,()=>{
+  $('trSite').value=t.site||'';
+  $('saveTransfer').onclick=()=>{
+   let emp=$('trEmp').value.trim(),site=$('trSite').value,toCustom=$('trToCustom').value.trim(),to=site||toCustom,cost=+$('trCost').value||0;
+   if(!emp||!to){alert('اكتب اسم الموظف والوجهة');return}
+   let obj={id:t.id||Date.now(),date:$('trDate').value,emp,from:$('trFrom').value.trim(),site,toCustom,to,mode:$('trMode').value,purpose:$('trPurpose').value,cost,notes:$('trNotes').value.trim(),by:t.by||whoBy()};
+   if(t.id)transfers=transfers.map(x=>x.id===t.id?obj:x);
+   else{
+    transfers.push(obj);
+    if($('trAddExpense')?.checked && cost>0){
+     moves.push({id:Date.now()+1,type:'مصروف',date:obj.date,desc:'انتقال '+emp+' إلى '+to+' ('+obj.purpose+')',site,amount:cost,by:whoBy()});
+    }
+   }
+   $('modal').classList.add('hidden');save();
+  };
+ });
+}
+$('addTransfer').onclick=()=>transferForm();
+window.editTransfer=id=>transferForm(transfers.find(x=>x.id===id));
+window.delTransfer=id=>{if(confirm('حذف سجل الانتقال؟')){transfers=transfers.filter(x=>x.id!==id);save()}};
+function renderTransfers(){
+ let q=($('transferSearch')?.value||'').toLowerCase();
+ $('transferCount').textContent=transfers.length;
+ $('transferTotal').textContent=money(transfers.reduce((a,t)=>a+(+t.cost||0),0));
+ let arr=[...transfers].filter(t=>(String(t.emp||'')+' '+String(t.from||'')+' '+String(t.to||'')+' '+String(t.purpose||'')+' '+String(t.notes||'')).toLowerCase().includes(q)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.id||0)-(a.id||0));
+ $('transfersBody').innerHTML=arr.map(t=>`<tr><td>${esc(t.date)}</td><td><b>${esc(t.emp)}</b></td><td>${esc(t.from||'—')}</td><td>${esc(t.to)}</td><td>${esc(t.purpose||'—')}</td><td>${esc(t.mode||'—')}</td><td>${money(t.cost)}</td><td class="actions"><button class="btn light" onclick="editTransfer(${t.id})">تعديل</button><button class="btn danger" onclick="delTransfer(${t.id})">حذف</button></td></tr>`).join('');
+ $('transfersEmpty').classList.toggle('hidden',arr.length>0);
+}
+$('transferSearch').oninput=renderTransfers;
+
 function itemForm(i={}){
  const isEdit=!!i.id;
  openModal(isEdit?'تعديل بيانات صنف':'إضافة صنف جديد',`<div class="formgrid">
@@ -362,7 +491,7 @@ function itemForm(i={}){
  <div><label>سعر البيع للوحدة</label><input id="iSell" type="number" min="0" step="any" value="${Number(i.sell)||0}"></div>
  </div><p class="note">${isEdit?'لتعديل الكمية استخدم حركة إضافة رصيد أو صرف للموقع حتى يتم تسجيل الحركة في سجل المخزون.':'يمكنك تسجيل الرصيد الموجود حاليًا كرصيد افتتاحي.'}</p><div class="toolbar"><button class="btn gold" id="saveItem">حفظ الصنف</button></div>`,()=>{$('saveItem').onclick=()=>{
   let name=$('iName').value.trim();if(!name){alert('اكتب اسم الصنف');return}
-  let obj={...i,id:i.id||Date.now(),name,category:$('iCategory').value.trim(),unit:$('iUnit').value.trim()||'قطعة',qty:isEdit?(Number(i.qty)||0):Math.max(0,+$('iQty').value||0),minQty:Math.max(0,+$('iMin').value||0),buy:Math.max(0,+$('iBuy').value||0),sell:Math.max(0,+$('iSell').value||0),history:Array.isArray(i.history)?i.history:[]};
+  let obj={...i,id:i.id||Date.now(),name,category:$('iCategory').value.trim(),unit:$('iUnit').value.trim()||'قطعة',qty:isEdit?(Number(i.qty)||0):Math.max(0,+$('iQty').value||0),minQty:Math.max(0,+$('iMin').value||0),buy:Math.max(0,+$('iBuy').value||0),sell:Math.max(0,+$('iSell').value||0),history:Array.isArray(i.history)?i.history:[],by:i.by||whoBy()};
   if(isEdit)items=items.map(x=>x.id===i.id?obj:x);else items.push(obj);
   $('modal').classList.add('hidden');save()
  }})
@@ -380,7 +509,7 @@ window.stockMove=id=>{
  </div><p class="note">الرصيد الحالي: <b>${Number(it.qty)||0} ${esc(it.unit||'قطعة')}</b></p><div class="toolbar"><button class="btn gold" id="saveStockMove">حفظ الحركة</button></div>`,()=>{$('saveStockMove').onclick=()=>{
   let qty=+$('stQty').value,type=$('stType').value;if(!(qty>0)){alert('اكتب كمية صحيحة');return}
   if(type==='out'&&qty>(Number(it.qty)||0)){alert('الكمية المطلوبة أكبر من الرصيد المتاح');return}
-  let row={id:Date.now(),type:type==='in'?'إضافة رصيد':'صرف للموقع',qty,date:$('stDate').value||new Date().toISOString().slice(0,10),site:$('stSite').value.trim(),notes:$('stNote').value.trim(),by:appProfile?.name||cloudUser?.email||'مستخدم'};
+  let row={id:Date.now(),type:type==='in'?'إضافة رصيد':'صرف للموقع',qty,date:$('stDate').value||new Date().toISOString().slice(0,10),site:$('stSite').value.trim(),notes:$('stNote').value.trim(),by:whoBy()};
   it.qty=(Number(it.qty)||0)+(type==='in'?qty:-qty);it.history=Array.isArray(it.history)?it.history:[];it.history.push(row);
   $('modal').classList.add('hidden');save();
  }})
@@ -389,7 +518,7 @@ function renderItems(){
  let q=($('itemSearch')?.value||'').toLowerCase();let shown=items.filter(i=>(String(i.name||'')+' '+String(i.category||'')).toLowerCase().includes(q));
  let totalQty=items.reduce((a,i)=>a+(Number(i.qty)||0),0),low=items.filter(i=>(Number(i.qty)||0)<=(Number(i.minQty)||0)).length,value=items.reduce((a,i)=>a+(Number(i.qty)||0)*(Number(i.buy)||0),0);
  $('invCount').textContent=items.length;$('invQty').textContent=totalQty;$('invLow').textContent=low;$('invValue').textContent=money(value);
- $('itemsBody').innerHTML=shown.map(i=>{let qty=Number(i.qty)||0,min=Number(i.minQty)||0,lowStock=qty<=min;return `<tr><td><b>${esc(i.name)}</b></td><td>${esc(i.category||'—')}</td><td>${esc(i.unit||'قطعة')}</td><td>${qty}</td><td>${min}</td><td>${money(i.buy)}</td><td>${money(i.sell)}</td><td>${money(qty*(Number(i.buy)||0))}</td><td><span class="pill" style="${lowStock?'background:#fdeaea;color:#a83e3e':''}">${lowStock?'منخفض':'متوفر'}</span></td><td class="actions"><button class="btn gold" onclick="stockMove(${i.id})">حركة مخزون</button> <button class="btn light" onclick="editItem(${i.id})">تعديل</button> <button class="btn danger" onclick="delItem(${i.id})">حذف</button></td></tr>`}).join('');
+ $('itemsBody').innerHTML=shown.map(i=>{let qty=Number(i.qty)||0,min=Number(i.minQty)||0,lowStock=qty<=min;return `<tr><td><b>${esc(i.name)}</b></td><td>${esc(i.category||'—')}</td><td>${esc(i.unit||'قطعة')}</td><td>${qty}</td><td>${min}</td><td>${money(i.buy)}</td><td>${money(i.sell)}</td><td>${money(qty*(Number(i.buy)||0))}</td><td><span class="pill ${lowStock?'bad':''}">${lowStock?'منخفض':'متوفر'}</span></td><td class="actions"><button class="btn gold" onclick="stockMove(${i.id})">حركة مخزون</button> <button class="btn light" onclick="editItem(${i.id})">تعديل</button> <button class="btn danger" onclick="delItem(${i.id})">حذف</button></td></tr>`}).join('');
  $('itemsEmpty').classList.toggle('hidden',shown.length>0);
  let hist=items.flatMap(i=>(Array.isArray(i.history)?i.history:[]).map(h=>({...h,itemName:i.name,unit:i.unit||'قطعة'}))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.id||0)-(a.id||0));
  $('stockHistoryBody').innerHTML=hist.slice(0,100).map(h=>`<tr><td>${esc(h.date||'')}</td><td>${esc(h.itemName)}</td><td>${esc(h.type)}</td><td>${h.qty} ${esc(h.unit)}</td><td>${esc(h.site||h.notes||'—')}</td><td>${esc(h.by||'')}</td></tr>`).join('');
@@ -419,7 +548,7 @@ $('saveEstimate').onclick=()=>{
  if(!lines.length){alert('أضف بنداً واحداً على الأقل واكتب اسمه والعدد');return}
  let subtotal=lines.reduce((a,r)=>a+r.total,0),discount=Math.max(0,+$('eDiscount').value||0);
  if(discount>subtotal){alert('الخصم لا يمكن أن يكون أكبر من إجمالي البنود');return}
- let siteValue=$('eSite').value;let linkedSite=sites.find(x=>String(x.id)===siteValue);let obj={id:editingEstimateId||Date.now(),client:$('eClient').value.trim(),site:linkedSite?linkedSite.name:(siteValue.startsWith('legacy:')?siteValue.slice(7):''),siteId:linkedSite?linkedSite.id:null,date:$('eDate').value,notes:$('eNotes').value,lines,subtotal,discount,total:subtotal-discount};
+ let siteValue=$('eSite').value;let linkedSite=sites.find(x=>String(x.id)===siteValue);let obj={id:editingEstimateId||Date.now(),client:$('eClient').value.trim(),site:linkedSite?linkedSite.name:(siteValue.startsWith('legacy:')?siteValue.slice(7):''),siteId:linkedSite?linkedSite.id:null,date:$('eDate').value,notes:$('eNotes').value,lines,subtotal,discount,total:subtotal-discount,by:whoBy()};
  if(editingEstimateId)estimates=estimates.map(x=>x.id===editingEstimateId?obj:x);else estimates.push(obj);
  save();resetEstimate();alert('تم حفظ المقايسة');
 };
@@ -427,7 +556,6 @@ window.editEstimate=id=>{let e=estimates.find(x=>x.id===id);if(!e)return;editing
 window.delEstimate=id=>{if(confirm('تأكيد حذف المقايسة؟')){estimates=estimates.filter(x=>x.id!==id);save()}};
 window.printEstimate=id=>{let e=estimates.find(x=>x.id===id);if(!e)return;let html=`<div id="printArea" style="font-family:Tahoma,Arial;padding:10px;direction:rtl"><h2 style="text-align:center;margin:0">POWER TECH</h2><h3 style="text-align:center;margin:6px 0 14px">حساب بضاعة تركيب مصعد</h3><p><b>العميل:</b> ${esc(e.client)} &nbsp;|&nbsp; <b>الموقع:</b> ${esc(e.site)} &nbsp;|&nbsp; <b>التاريخ:</b> ${esc(e.date)}</p><table style="width:100%;border-collapse:collapse;margin-top:12px"><tr><th style="border:1px solid #999;padding:8px">البند</th><th style="border:1px solid #999;padding:8px">العدد</th><th style="border:1px solid #999;padding:8px">سعر الوحدة</th><th style="border:1px solid #999;padding:8px">الإجمالي</th></tr>${e.lines.map(x=>`<tr><td style="border:1px solid #999;padding:8px">${esc(x.name)}</td><td style="border:1px solid #999;padding:8px">${x.qty}</td><td style="border:1px solid #999;padding:8px">${money(x.price)}</td><td style="border:1px solid #999;padding:8px">${money(x.total)}</td></tr>`).join('')}</table><p>الإجمالي قبل الخصم: ${money(e.subtotal)}</p><p>الخصم: ${money(e.discount)}</p><div style="text-align:left;font-size:18px;font-weight:bold;margin-top:12px">الإجمالي النهائي: ${money(e.total)}</div><p>ملاحظات: ${esc(e.notes||'')}</p><div class="toolbar no-print"><button class="btn gold" onclick="window.print()">طباعة / حفظ PDF</button></div></div>`;openModal('معاينة الطباعة',html)};
 function renderEstimates(){$('estimatesBody').innerHTML=[...estimates].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.client)}</td><td>${esc(e.site)}</td><td>${e.lines.length}</td><td><b>${money(e.total)}</b></td><td class="actions"><button class="btn light" onclick="editEstimate(${e.id})">تعديل</button><button class="btn light" onclick="printEstimate(${e.id})">طباعة</button><button class="btn danger" onclick="delEstimate(${e.id})">حذف</button></td></tr>`).join('');$('estimatesEmpty').classList.toggle('hidden',estimates.length>0)}
-
 
 function noteForm(n={}){
   openModal(n.id?'تعديل ملاحظة':'إضافة ملاحظة',`<div class="formgrid">
@@ -438,7 +566,7 @@ function noteForm(n={}){
   </div><div class="toolbar"><button class="btn gold" id="saveNote">حفظ الملاحظة</button></div>`,()=>{
     $('nSite').value=n.site||'';
     $('saveNote').onclick=()=>{let title=$('nTitle').value.trim(),text=$('nText').value.trim();if(!title&&!text){alert('اكتب عنوان الملاحظة أو تفاصيلها');return}
-      let obj={id:n.id||Date.now(),date:$('nDate').value,site:$('nSite').value,title,text,by:appProfile?.name||cloudUser?.email||'مستخدم'};
+      let obj={id:n.id||Date.now(),date:$('nDate').value,site:$('nSite').value,title,text,by:n.by||whoBy()};
       if(n.id)notes=notes.map(x=>x.id===n.id?obj:x);else notes.push(obj);
       $('modal').classList.add('hidden');save();
     };
@@ -466,7 +594,7 @@ function visitForm(v={}){
   </div><div class="toolbar"><button class="btn gold" id="saveVisit">حفظ الزيارة</button></div>`,()=>{
     $('vSite').value=v.site||'';
     $('saveVisit').onclick=()=>{let site=$('vSite').value;if(!site){alert('اختر الموقع');return}
-      let obj={id:v.id||Date.now(),date:$('vDate').value,site,tech:$('vTech').value.trim(),status:$('vStatus').value,notes:$('vNotes').value.trim(),next:$('vNext').value,by:appProfile?.name||cloudUser?.email||'مستخدم'};
+      let obj={id:v.id||Date.now(),date:$('vDate').value,site,tech:$('vTech').value.trim(),status:$('vStatus').value,notes:$('vNotes').value.trim(),next:$('vNext').value,by:v.by||whoBy()};
       if(v.id)visits=visits.map(x=>x.id===v.id?obj:x);else visits.push(obj);
       $('modal').classList.add('hidden');save();
     };
@@ -489,10 +617,12 @@ function exportFor(kind){
  let rows=[],name='PowerTech-'+kind+'.csv';
  if(kind==='sites')rows=[['الموقع','العميل','التليفون','العنوان','عدد المصاعد','الصيانة الشهرية'],...sites.map(x=>[x.name,x.client,x.phone,x.address,x.lifts,x.fee])];
  if(kind==='moves')rows=[['التاريخ','النوع','البيان','الموقع','المبلغ'],...moves.map(x=>[x.date,x.type,x.desc,x.site,x.amount])];
+ if(kind==='faults')rows=[['التاريخ','الموقع','وصف العطل','الأولوية','الحالة','الفني','التكلفة','الإجراء المنفذ'],...faults.map(x=>[x.date,x.site,x.desc,x.priority,x.status,x.tech,x.cost||0,x.action])];
+ if(kind==='transfers')rows=[['التاريخ','الموظف','من','إلى','الغرض','الوسيلة','التكلفة','ملاحظات'],...transfers.map(x=>[x.date,x.emp,x.from,x.to,x.purpose,x.mode,x.cost||0,x.notes])];
  if(kind==='items')rows=[['الصنف','التصنيف','الوحدة','الكمية','حد التنبيه','سعر الشراء','سعر البيع'],...items.map(x=>[x.name,x.category||'',x.unit||'قطعة',x.qty,x.minQty||0,x.buy,x.sell])];
  if(kind==='notes')rows=[['التاريخ','الموقع','عنوان الملاحظة','التفاصيل','أضافها'],...notes.map(x=>[x.date,x.site,x.title,x.text,x.by])];
-  if(kind==='visits')rows=[['تاريخ الزيارة','الموقع','الفني','الحالة','الأعمال والملاحظات','الزيارة القادمة','أضافها'],...visits.map(x=>[x.date,x.site,x.tech,x.status,x.notes,x.next,x.by])];
-  if(kind==='estimates')rows=[['تاريخ المقايسة','العميل','الموقع','البند','الكمية','سعر الوحدة','إجمالي البند','إجمالي البنود','الخصم','الإجمالي النهائي','ملاحظات'],...estimates.flatMap(x=>(x.lines||[]).map((ln,i)=>[x.date,x.client,x.site,ln.name,ln.qty,ln.price,ln.total,i===0?x.subtotal:'',i===0?x.discount:'',i===0?x.total:'',i===0?x.notes||'':'']))];
+ if(kind==='visits')rows=[['تاريخ الزيارة','الموقع','الفني','الحالة','الأعمال والملاحظات','الزيارة القادمة','أضافها'],...visits.map(x=>[x.date,x.site,x.tech,x.status,x.notes,x.next,x.by])];
+ if(kind==='estimates')rows=[['تاريخ المقايسة','العميل','الموقع','البند','الكمية','سعر الوحدة','إجمالي البند','إجمالي البنود','الخصم','الإجمالي النهائي','ملاحظات'],...estimates.flatMap(x=>(x.lines||[]).map((ln,i)=>[x.date,x.client,x.site,ln.name,ln.qty,ln.price,ln.total,i===0?x.subtotal:'',i===0?x.discount:'',i===0?x.total:'',i===0?x.notes||'':'']))];
  let csv='\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');let a=document.createElement('a'),u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);
 }
 function importFor(kind){
@@ -503,21 +633,156 @@ function importFor(kind){
  rows=rows.filter(r=>r.some(v=>String(v).trim()!==''));if(rows.length>1){let h=rows[0].map(v=>String(v).toLowerCase()).join(' ');if(/اسم|الموقع|العميل|التاريخ|الصنف|البند|الكمية|العدد|البيان|amount|date|name|item|qty|price/.test(h))rows.shift();}
  if(!rows.length)throw Error('الملف لا يحتوي على صفوف بيانات');
  let data=rows.map(r=>r.map(v=>String(v??'').trim()));
- let preview=data.slice(0,3).map(r=>r.join(' | ')).join('\n');if(!confirm('سيتم استيراد '+data.length+' صف/صفوف إلى جدول القسم.\n\nترتيب الأعمدة المطلوب موضح في القسم.\n\nمعاينة:\n'+preview+'\n\nهل تريد المتابعة؟'))return;
+ let preview=data.slice(0,3).map(r=>r.join(' | ')).join('\n');if(!confirm('سيتم استيراد '+data.length+' صف/صفوف إلى جدول القسم.\n\nمعاينة:\n'+preview+'\n\nهل تريد المتابعة؟'))return;
  const n=Date.now();
- if(kind==='sites')data.forEach((r,i)=>{if(r[0])sites.push({id:n+i,name:r[0],client:r[1]||'',phone:r[2]||'',address:r[3]||'',lifts:+r[4]||0,fee:+r[5]||0})});
- if(kind==='moves')data.forEach((r,i)=>{if(r[2]&&+r[4]>0)moves.push({id:n+i,date:r[0]||new Date().toISOString().slice(0,10),type:/مصروف/.test(r[1])?'مصروف':'دخل',desc:r[2],site:r[3]||'',amount:+r[4]})});
- if(kind==='items')data.forEach((r,i)=>{if(r[0]){let modern=r.length>=7;items.push({id:n+i,name:r[0],category:modern?(r[1]||''):'',unit:modern?(r[2]||'قطعة'):'قطعة',qty:+r[modern?3:1]||0,minQty:+r[modern?4:0]||0,buy:+r[modern?5:2]||0,sell:+r[modern?6:3]||0,history:[]})}});
+ if(kind==='sites')data.forEach((r,i)=>{if(r[0])sites.push({id:n+i,name:r[0],client:r[1]||'',phone:r[2]||'',address:r[3]||'',lifts:+r[4]||0,fee:+r[5]||0,by:whoBy()})});
+ if(kind==='moves')data.forEach((r,i)=>{if(r[2]&&+r[4]>0)moves.push({id:n+i,date:r[0]||new Date().toISOString().slice(0,10),type:/مصروف/.test(r[1])?'مصروف':'دخل',desc:r[2],site:r[3]||'',amount:+r[4],by:whoBy()})});
+ if(kind==='items')data.forEach((r,i)=>{if(r[0]){let modern=r.length>=7;items.push({id:n+i,name:r[0],category:modern?(r[1]||''):'',unit:modern?(r[2]||'قطعة'):'قطعة',qty:+r[modern?3:1]||0,minQty:+r[modern?4:0]||0,buy:+r[modern?5:2]||0,sell:+r[modern?6:3]||0,history:[],by:whoBy()})}});
  if(kind==='estimateLines')data.forEach(r=>{if(r[0])estimateRows.push({name:r[0],qty:+r[1]||1,price:+r[2]||0})});
  if(kind==='estimateLines'){renderEstimateRows();alert('تمت إضافة البنود للمقايسة الحالية. راجعها ثم اضغط حفظ المقايسة.')}else{save();alert('تم استيراد البيانات إلى الجدول بنجاح')}
  }catch(e){alert('لم يتم الاستيراد: '+(e.message||'تحقق من تنسيق الملف'))}};input.click();
 }
-function render(){let inc=moves.filter(m=>m.type==='دخل').reduce((a,m)=>a+m.amount,0),out=moves.filter(m=>m.type==='مصروف').reduce((a,m)=>a+m.amount,0),net=inc-out,subs=sites.reduce((a,s)=>a+(+s.fee||0),0);$('incomeTotal').textContent=money(inc);$('expenseTotal').textContent=money(out);$('netTotal').textContent=money(net);$('siteCount').textContent=sites.length;$('rIncome').textContent=money(inc);$('rExpense').textContent=money(out);$('rNet').textContent=money(net);$('rSubs').textContent=money(subs);updateRevenueVisibility();renderSites();renderMoves();renderItems();renderEstimates();renderNotes();renderVisits();renderNotifications()}
-function startVoice(statusId){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('التسجيل الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome على جهازك.');return}let rec=new SR();rec.lang='ar-EG';rec.interimResults=false;rec.maxAlternatives=1;$(statusId).textContent='جاري الاستماع... اتكلم الآن';rec.onresult=e=>{voiceDraft=e.results[0][0].transcript;$(statusId).textContent='تم التعرف على: '+voiceDraft;voiceReview(voiceDraft,statusId)};rec.onerror=e=>$(statusId).textContent='لم يتم التعرف على الصوت. حاول مرة أخرى.';rec.onend=()=>{};rec.start()}
-function voiceReview(txt,statusId){openModal('مراجعة التسجيل الصوتي',`<p class="note">راجع النص وعدّله إذا لزم قبل تحويله إلى حركة مالية.</p><textarea id="voiceText" rows="3">${esc(txt)}</textarea><div class="formgrid"><div><label>نوع الحركة</label><select id="vType"><option value="دخل">إيراد / تحصيل</option><option value="مصروف">مصروف</option></select></div><div><label>المبلغ (اكتبه بعد مراجعة الكلام)</label><input id="vAmount" type="number" min="0"></div><div><label>البيان</label><input id="vDesc" value="${esc(txt)}"></div><div><label>الموقع</label><select id="vSite">${siteOptions()}</select></div></div><div class="toolbar"><button class="btn gold" id="saveVoice">اعتماد الحركة</button><button class="btn light" id="voiceCancel">إلغاء</button></div>`,()=>{$('voiceCancel').onclick=()=>$('modal').classList.add('hidden');$('saveVoice').onclick=()=>{let amount=+$('vAmount').value,desc=$('vDesc').value.trim();if(amount<=0||!desc){alert('راجع البيان والمبلغ');return}moves.push({id:Date.now(),type:$('vType').value,date:new Date().toISOString().slice(0,10),desc,site:$('vSite').value,amount});$('modal').classList.add('hidden');$(statusId).textContent='تمت إضافة الحركة بعد اعتمادك';save()}})}
-$('voiceHome').onclick=()=>startVoice('voiceStatus');$('voiceMoves').onclick=()=>startVoice('voiceStatus2');
-$('exportData').onclick=()=>{let data={app:'POWER TECH',version:2,exportedAt:new Date().toISOString(),sites,moves,items,estimates,notes,visits};let a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=url;a.download='PowerTech-backup.json';a.click();URL.revokeObjectURL(url)};
-$('restoreData').onclick=()=>{let f=$('importData').files[0];if(!f){alert('اختر ملف النسخة الاحتياطية');return}let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.sites)||!Array.isArray(d.moves)||!Array.isArray(d.items))throw 0;if(!confirm('سيتم استبدال البيانات الحالية. هل تريد المتابعة؟'))return;sites=d.sites;moves=d.moves;items=d.items;estimates=Array.isArray(d.estimates)?d.estimates:[];notes=Array.isArray(d.notes)?d.notes:[];visits=Array.isArray(d.visits)?d.visits:[];save();alert('تمت استعادة البيانات')}catch(e){alert('الملف غير صالح أو ليس نسخة Power Tech')}};r.readAsText(f)};
+
+function render(){
+ let inc=moves.filter(m=>m.type==='دخل').reduce((a,m)=>a+m.amount,0),out=moves.filter(m=>m.type==='مصروف').reduce((a,m)=>a+m.amount,0),net=inc-out,subs=sites.reduce((a,s)=>a+(+s.fee||0),0);
+ $('incomeTotal').textContent=money(inc);$('expenseTotal').textContent=money(out);$('netTotal').textContent=money(net);$('siteCount').textContent=sites.length;
+ $('rIncome').textContent=money(inc);$('rExpense').textContent=money(out);$('rNet').textContent=money(net);$('rSubs').textContent=money(subs);
+ updateRevenueVisibility();renderSites();renderMoves();renderFaults();renderTransfers();renderItems();renderEstimates();renderNotes();renderVisits();renderNotifications();
+}
+
+function extractNumber(txt){
+ let clean=txt.replace(/[٠-٩]/g,d=>'0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)]).replace(/,/g,'');
+ let m=clean.match(/(\d+(?:\.\d+)?)/);
+ return m?Number(m[1]):'';
+}
+function guessSiteFromText(txt){
+ let found=sites.find(s=>s.name&&txt.includes(s.name));
+ return found?found.name:'';
+}
+function handleNavVoice(txt){
+ const navMap=[
+  {keys:['الرئيسية','لوحة التحكم'],page:'home'},
+  {keys:['المواقع','الصيانة'],page:'sites'},
+  {keys:['الإيرادات','المصروفات','الحركات'],page:'moves'},
+  {keys:['الأعطال','الاعطال','عطل'],page:'faults'},
+  {keys:['الانتقالات','انتقالات','انتقال'],page:'transfers'},
+  {keys:['قطع الغيار','المخزون'],page:'inventory'},
+  {keys:['المقايسة','المقايسات','بضاعة'],page:'estimates'},
+  {keys:['الملاحظات','ملاحظات'],page:'notes'},
+  {keys:['الزيارة','الزيارات'],page:'visits'},
+  {keys:['الإشعارات','الاشعارات'],page:'notifications'},
+  {keys:['التقارير','تقرير'],page:'reports'},
+  {keys:['النسخ الاحتياطي','نسخة'],page:'backup'}
+ ];
+ if(/افتح|اذهب|انتقل|اعرض|روح/.test(txt)){
+  let hit=navMap.find(x=>x.keys.some(k=>txt.includes(k)));
+  if(hit){page(hit.page);return true}
+ }
+ return false;
+}
+
+function startVoice(mode,statusId){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){alert('التسجيل الصوتي غير مدعوم في هذا المتصفح. جرّب Google Chrome على جهازك.');return}
+ let rec=new SR();rec.lang='ar-EG';rec.interimResults=false;rec.maxAlternatives=1;
+ if($(statusId))$(statusId).textContent='جاري الاستماع... اتكلم الآن';
+ rec.onresult=e=>{
+  voiceDraft=e.results[0][0].transcript;
+  if($(statusId))$(statusId).textContent='تم التعرف على: '+voiceDraft;
+  if(handleNavVoice(voiceDraft)){if($(statusId))$(statusId).textContent='تم فتح القسم المطلوب';return}
+  voiceReview(mode,voiceDraft,statusId);
+ };
+ rec.onerror=()=>{if($(statusId))$(statusId).textContent='لم يتم التعرف على الصوت. تأكد من إذن الميكروفون وحاول مرة أخرى.'};
+ rec.start();
+}
+
+function voiceReview(mode,txt,statusId){
+ const num=extractNumber(txt),guessedSite=guessSiteFromText(txt),today=new Date().toISOString().slice(0,10);
+ if(mode==='moves'){
+  let isExp=/صرف|صرفت|مصروف|دفع|دفعت|شراء|اشتريت|بنزين|مواصلات|خامات/.test(txt);
+  openModal('مراجعة الحركة المالية الصوتية',`<p class="note">النص المسموع: <b>${esc(txt)}</b></p><div class="formgrid">
+   <div><label>نوع الحركة</label><select id="vmType"><option value="دخل" ${!isExp?'selected':''}>إيراد / تحصيل</option><option value="مصروف" ${isExp?'selected':''}>مصروف</option></select></div>
+   <div><label>المبلغ بالجنيه</label><input id="vmAmount" type="number" min="0" value="${num}"></div>
+   <div><label>البيان</label><input id="vmDesc" value="${esc(txt)}"></div>
+   <div><label>الموقع</label><select id="vmSite">${siteOptions()}</select></div>
+  </div><div class="toolbar"><button class="btn gold" id="saveVM">اعتماد الحركة</button><button class="btn light" onclick="$('modal').classList.add('hidden')">إلغاء</button></div>`,()=>{
+   $('vmSite').value=guessedSite;
+   $('saveVM').onclick=()=>{let amount=+$('vmAmount').value,desc=$('vmDesc').value.trim();if(amount<=0||!desc){alert('راجع البيان والمبلغ');return}moves.push({id:Date.now(),type:$('vmType').value,date:today,desc,site:$('vmSite').value,amount,by:whoBy()});$('modal').classList.add('hidden');if($(statusId))$(statusId).textContent='تمت إضافة الحركة بنجاح';save()};
+  });
+ } else if(mode==='faults'){
+  let isUrg=/عاجل|طوارئ|متوقف|محبوس|خطر/.test(txt);
+  openModal('مراجعة تسجيل العطل بالصوت',`<p class="note">النص المسموع: <b>${esc(txt)}</b></p><div class="formgrid">
+   <div><label>الموقع</label><select id="vfSite">${siteOptions()}</select></div>
+   <div><label>الأولوية</label><select id="vfPrio"><option value="عاجل" ${isUrg?'selected':''}>عاجل</option><option value="متوسط" ${!isUrg?'selected':''}>متوسط</option><option value="عادي">عادي</option></select></div>
+   <div style="grid-column:1/-1"><label>وصف العطل</label><textarea id="vfDesc" rows="3">${esc(txt)}</textarea></div>
+  </div><div class="toolbar"><button class="btn gold" id="saveVF">اعتماد العطل</button><button class="btn light" onclick="$('modal').classList.add('hidden')">إلغاء</button></div>`,()=>{
+   $('vfSite').value=guessedSite;
+   $('saveVF').onclick=()=>{let desc=$('vfDesc').value.trim();if(!desc){alert('اكتب وصف العطل');return}faults.push({id:Date.now(),date:today,site:$('vfSite').value,priority:$('vfPrio').value,status:'جديد',tech:appProfile?.name||'',cost:0,desc,action:'',by:whoBy()});$('modal').classList.add('hidden');if($(statusId))$(statusId).textContent='تم تسجيل العطل بنجاح';save()};
+  });
+ } else if(mode==='transfers'){
+  openModal('مراجعة تسجيل الانتقال بالصوت',`<p class="note">النص المسموع: <b>${esc(txt)}</b></p><div class="formgrid">
+   <div><label>الموظف / الفني</label><input id="vtEmp" value="${esc(appProfile?.name||'')}"></div>
+   <div><label>إلى (الموقع)</label><select id="vtSite">${siteOptions()}</select></div>
+   <div><label>من</label><input id="vtFrom" placeholder="مكان الانطلاق"></div>
+   <div><label>التكلفة (جنيه)</label><input id="vtCost" type="number" min="0" value="${num||0}"></div>
+   <div style="grid-column:1/-1"><label>التفاصيل / الغرض</label><input id="vtNotes" value="${esc(txt)}"></div>
+  </div><div class="toolbar"><button class="btn gold" id="saveVT">اعتماد الانتقال</button><button class="btn light" onclick="$('modal').classList.add('hidden')">إلغاء</button></div>`,()=>{
+   $('vtSite').value=guessedSite;
+   $('saveVT').onclick=()=>{let emp=$('vtEmp').value.trim(),site=$('vtSite').value,notesVal=$('vtNotes').value.trim();if(!emp){alert('اكتب اسم الموظف');return}transfers.push({id:Date.now(),date:today,emp,from:$('vtFrom').value.trim(),site,toCustom:site?'':notesVal,to:site||notesVal,mode:'مواصلات عامة',purpose:'صيانة دورية',cost:+$('vtCost').value||0,notes:notesVal,by:whoBy()});$('modal').classList.add('hidden');if($(statusId))$(statusId).textContent='تم تسجيل الانتقال بنجاح';save()};
+  });
+ } else if(mode==='sites'){
+  openModal('مراجعة إضافة موقع بالصوت',`<p class="note">النص المسموع: <b>${esc(txt)}</b></p><div class="formgrid">
+   <div><label>اسم الموقع</label><input id="vsName" value="${esc(txt)}"></div>
+   <div><label>اسم العميل</label><input id="vsClient"></div>
+   <div><label>الصيانة الشهرية (جنيه)</label><input id="vsFee" type="number" min="0" value="${num||0}"></div>
+   <div><label>عدد المصاعد</label><input id="vsLifts" type="number" min="1" value="1"></div>
+  </div><div class="toolbar"><button class="btn gold" id="saveVS">حفظ الموقع</button><button class="btn light" onclick="$('modal').classList.add('hidden')">إلغاء</button></div>`,()=>{
+   $('saveVS').onclick=()=>{let name=$('vsName').value.trim();if(!name){alert('اكتب اسم الموقع');return}sites.push({id:Date.now(),name,client:$('vsClient').value.trim(),phone:'',address:'',lifts:+$('vsLifts').value||1,fee:+$('vsFee').value||0,by:whoBy()});refreshEstimateSites();$('modal').classList.add('hidden');if($(statusId))$(statusId).textContent='تمت إضافة الموقع';save()};
+  });
+ } else if(mode==='items'){
+  openModal('مراجعة إضافة صنف للمخزون بالصوت',`<p class="note">النص المسموع: <b>${esc(txt)}</b></p><div class="formgrid">
+   <div><label>اسم الصنف</label><input id="viName" value="${esc(txt)}"></div>
+   <div><label>الكمية</label><input id="viQty" type="number" min="0" value="${num||1}"></div>
+   <div><label>سعر الشراء</label><input id="viBuy" type="number" min="0" value="0"></div>
+   <div><label>سعر البيع</label><input id="viSell" type="number" min="0" value="0"></div>
+  </div><div class="toolbar"><button class="btn gold" id="saveVI">حفظ الصنف</button><button class="btn light" onclick="$('modal').classList.add('hidden')">إلغاء</button></div>`,()=>{
+   $('saveVI').onclick=()=>{let name=$('viName').value.trim();if(!name){alert('اكتب اسم الصنف');return}items.push({id:Date.now(),name,category:'',unit:'قطعة',qty:+$('viQty').value||0,minQty:1,buy:+$('viBuy').value||0,sell:+$('viSell').value||0,history:[],by:whoBy()});$('modal').classList.add('hidden');if($(statusId))$(statusId).textContent='تمت إضافة الصنف';save()};
+  });
+ } else if(mode==='estimateLines'){
+  openModal('مراجعة بند مقايسة بالصوت',`<p class="note">النص المسموع: <b>${esc(txt)}</b></p><div class="formgrid">
+   <div><label>اسم البند</label><input id="veName" value="${esc(txt)}"></div>
+   <div><label>العدد</label><input id="veQty" type="number" min="1" value="1"></div>
+   <div><label>سعر الوحدة (جنيه)</label><input id="vePrice" type="number" min="0" value="${num||0}"></div>
+  </div><div class="toolbar"><button class="btn gold" id="saveVE">إضافة للمقايسة</button><button class="btn light" onclick="$('modal').classList.add('hidden')">إلغاء</button></div>`,()=>{
+   $('saveVE').onclick=()=>{let name=$('veName').value.trim();if(!name){alert('اكتب اسم البند');return}estimateRows.push({name,qty:+$('veQty').value||1,price:+$('vePrice').value||0});renderEstimateRows();$('modal').classList.add('hidden');if($(statusId))$(statusId).textContent='تمت إضافة البند للمقايسة'};
+  });
+ } else if(mode==='notes'){
+  openModal('مراجعة الملاحظة الصوتية',`<p class="note">النص المسموع: <b>${esc(txt)}</b></p><div class="formgrid">
+   <div><label>الموقع</label><select id="vnSite">${siteOptions()}</select></div>
+   <div><label>عنوان مختصر</label><input id="vnTitle" value="ملاحظة صوتية"></div>
+   <div style="grid-column:1/-1"><label>نص الملاحظة</label><textarea id="vnText" rows="3">${esc(txt)}</textarea></div>
+  </div><div class="toolbar"><button class="btn gold" id="saveVN">حفظ الملاحظة</button><button class="btn light" onclick="$('modal').classList.add('hidden')">إلغاء</button></div>`,()=>{
+   $('vnSite').value=guessedSite;
+   $('saveVN').onclick=()=>{let text=$('vnText').value.trim();if(!text)return;notes.push({id:Date.now(),date:today,site:$('vnSite').value,title:$('vnTitle').value.trim()||'ملاحظة',text,by:whoBy()});$('modal').classList.add('hidden');if($(statusId))$(statusId).textContent='تم حفظ الملاحظة';save()};
+  });
+ } else if(mode==='visits'){
+  let st=/متوقف/.test(txt)?'متوقف':(/متابعة|مشكلة|صوت/.test(txt)?'يحتاج متابعة':'جيد');
+  openModal('مراجعة الزيارة الشهرية بالصوت',`<p class="note">النص المسموع: <b>${esc(txt)}</b></p><div class="formgrid">
+   <div><label>الموقع</label><select id="vvSite">${siteOptions()}</select></div>
+   <div><label>حالة المصعد</label><select id="vvStatus"><option ${st==='جيد'?'selected':''}>جيد</option><option ${st==='يحتاج متابعة'?'selected':''}>يحتاج متابعة</option><option ${st==='متوقف'?'selected':''}>متوقف</option></select></div>
+   <div style="grid-column:1/-1"><label>الأعمال والملاحظات</label><textarea id="vvNotes" rows="3">${esc(txt)}</textarea></div>
+  </div><div class="toolbar"><button class="btn gold" id="saveVV">حفظ الزيارة</button><button class="btn light" onclick="$('modal').classList.add('hidden')">إلغاء</button></div>`,()=>{
+   $('vvSite').value=guessedSite;
+   $('saveVV').onclick=()=>{let site=$('vvSite').value;if(!site){alert('اختر الموقع');return}visits.push({id:Date.now(),date:today,site,tech:appProfile?.name||'',status:$('vvStatus').value,notes:$('vvNotes').value.trim(),next:'',by:whoBy()});$('modal').classList.add('hidden');if($(statusId))$(statusId).textContent='تم تسجيل الزيارة';save()};
+  });
+ }
+}
+document.querySelectorAll('.mic[data-voice]').forEach(btn=>{
+ btn.onclick=()=>startVoice(btn.dataset.voice,btn.dataset.status);
+});
+
+$('exportData').onclick=()=>{let data={app:'POWER TECH',version:3,exportedAt:new Date().toISOString(),sites,moves,items,estimates,notes,visits,faults,transfers};let a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=url;a.download='PowerTech-backup.json';a.click();URL.revokeObjectURL(url)};
+$('restoreData').onclick=()=>{let f=$('importData').files[0];if(!f){alert('اختر ملف النسخة الاحتياطية');return}let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.sites)||!Array.isArray(d.moves)||!Array.isArray(d.items))throw 0;if(!confirm('سيتم استبدال البيانات الحالية. هل تريد المتابعة؟'))return;sites=d.sites;moves=d.moves;items=d.items;estimates=Array.isArray(d.estimates)?d.estimates:[];notes=Array.isArray(d.notes)?d.notes:[];visits=Array.isArray(d.visits)?d.visits:[];faults=Array.isArray(d.faults)?d.faults:[];transfers=Array.isArray(d.transfers)?d.transfers:[];save();alert('تمت استعادة البيانات')}catch(e){alert('الملف غير صالح أو ليس نسخة Power Tech')}};r.readAsText(f)};
 refreshEstimateSites();resetEstimate();render();renderNotifications();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 </script>
